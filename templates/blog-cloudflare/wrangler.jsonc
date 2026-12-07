@@ -7,14 +7,14 @@
 	"d1_databases": [
 		{
 			"binding": "DB",
-			"database_name": "usstocks-db",
-			"database_id": "180dde1d-e340-46e2-851e-9606f23352f9"
+			"database_name": "stock-broker-db",
+			"database_id": "b6e40716-e099-43b5-9976-aaee356824d4"
 		}
 	],
 	"r2_buckets": [
 		{
 			"binding": "MEDIA",
-			"bucket_name": "usstocks-media"
+			"bucket_name": "stock-broker-media"
 		}
 	]
 }
