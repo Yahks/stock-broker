@@ -1180,8 +1180,20 @@ const isLoggedIn = !!Astro.locals.user;
 		}
 	}
 </style>
+<!-- 📊 GOOGLE TAG MANAGER / ANALYTICS -->
+		<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-KT9Q65WN" is:inline></script>
+		<script is:inline>
+			window.dataLayer = window.dataLayer || [];
+			function gtag(){dataLayer.push(arguments);}
+			gtag('js', new Date());
+			gtag('config', 'GTM-KC463MWQ');
+		</script>
 	</head>
 	<body>
+<!-- Google Tag Manager (noscript fallback for ad-blockers / no-JS) -->
+		<noscript>
+			<iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KT9Q65WN" height="0" width="0" style="display:none;visibility:hidden"></iframe>
+		</noscript>
 		<EmDashBodyStart page={pageCtx} />
 
 		<div class="sticky-top-bar">
