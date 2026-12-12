@@ -15,7 +15,7 @@ import "../styles/tokens.css";
 import "../styles/theme.css";
 
 interface Props {
-	title: string;
+	title?: string;
 	pageTitle?: string | null;
 	description?: string | null;
 	image?: string | null;
@@ -25,14 +25,13 @@ interface Props {
 	publishedTime?: string | null;
 	modifiedTime?: string | null;
 	author?: string | null;
-	/** Pass content reference for plugin page contributions on content pages */
 	content?: { collection: string; id: string; slug?: string | null };
 }
 
 const {
-	title,
+	title = "QuantEdge — Quantitative Research & Real Trading Evidence",
 	pageTitle,
-	description,
+	description = "Independent analysis, proven strategies, and a transparent track record you can verify.",
 	image,
 	canonical,
 	robots,
@@ -42,12 +41,33 @@ const {
 	author,
 	content,
 } = Astro.props;
+
 const { siteTitle, siteTagline, siteLogo } = resolveBlogSiteIdentity(await getSiteSettings());
-const fullTitle = title.includes(siteTitle) ? title : `${title} — ${siteTitle}`;
+const effectiveSiteTitle = siteTitle || "QuantEdge";
+const fullTitle = title.includes(effectiveSiteTitle) ? title : `${title} — ${effectiveSiteTitle}`;
 
 const menu = await getMenu("primary");
 const socialMenu = await getMenu("social");
 const { entries: pages } = await getEmDashCollection("pages");
+
+// Group parent items and sub-items for dropdown menus
+const rawItems = menu?.items ?? [];
+const parentItems = [];
+const childMap = new Map();
+
+rawItems.forEach((item) => {
+	if (item.parentId) {
+		if (!childMap.has(item.parentId)) childMap.set(item.parentId, []);
+		childMap.get(item.parentId).push(item);
+	} else {
+		parentItems.push(item);
+	}
+});
+
+const menuTree = parentItems.map((item) => ({
+	...item,
+	children: item.children || childMap.get(item.id) || [],
+}));
 
 const pageCtx = createPublicPageContext({
 	Astro,
@@ -61,7 +81,7 @@ const pageCtx = createPublicPageContext({
 	content,
 	seo: { ogImage: image, robots },
 	articleMeta: { publishedTime, modifiedTime, author },
-	siteName: siteTitle,
+	siteName: effectiveSiteTitle,
 });
 
 const isLoggedIn = !!Astro.locals.user;
@@ -86,108 +106,1181 @@ const isLoggedIn = !!Astro.locals.user;
 				}
 			})();
 		</script>
-		<!-- Mobile PWA & App Meta Tags -->
 		<link rel="manifest" href="/manifest.webmanifest" />
 		<meta name="mobile-web-app-capable" content="yes" />
 		<meta name="apple-mobile-web-app-capable" content="yes" />
 		<meta name="apple-mobile-web-app-status-bar-style" content="default" />
-		<meta name="apple-mobile-web-app-title" content="Emdash" />
-		<meta name="theme-color" content="#0284c7" />
+		<meta name="apple-mobile-web-app-title" content="QuantEdge" />
+		<meta name="theme-color" content="#071426" media="(prefers-color-scheme: dark)" />
+		<meta name="theme-color" content="#0284c7" media="(prefers-color-scheme: light)" />
+
+		<style is:global>
+			@layer base;
+		
+			/* QuantEdge design tokens */
+			:root {
+				--qe-bg: #071426;
+				--qe-surface: #10223A;
+				--qe-surface-elevated: #152B4A;
+				--qe-accent: #1688F8;
+				--qe-accent-hover: #0E73D6;
+				--qe-positive: #16A36A;
+				--qe-negative: #E5484D;
+				--qe-text-primary: #F8FAFC;
+				--qe-text-secondary: #94A3B8;
+				--qe-text-muted: #64748B;
+				--qe-max-width: 1280px;
+			}
+		
+			@layer base {
+				*:where(:not([class*="emdash"]):not([class*="ec-"])) {
+					box-sizing: border-box;
+				}
+		
+				html, body {
+					max-width: 100vw;
+					/* Modern clip allows position:sticky to work reliably */
+					overflow-x: clip !important;
+				}
+		
+				body,
+				h1, h2, h3, h4, h5, h6,
+				p, ul, ol, figure, blockquote, dl, dd {
+					margin: 0;
+				}
+		
+				ul, ol {
+					padding: 0;
+				}
+		
+				@supports (color: light-dark(#000, #fff)) {
+					:root.light { color-scheme: light; }
+					:root.dark { color-scheme: dark; }
+				}
+		
+				html {
+					scroll-behavior: smooth;
+				}
+		
+				body {
+					font-family: var(--font-body);
+					font-size: var(--font-size-base);
+					line-height: var(--leading-relaxed);
+					color: var(--color-text);
+					background: var(--color-bg);
+					-webkit-font-smoothing: antialiased;
+					-moz-osx-font-smoothing: grayscale;
+					min-height: 100vh;
+				}
+		
+				a:where(:not([class*="emdash"]):not([class*="ec-"])) {
+					color: var(--color-brand);
+					text-decoration: none;
+					transition: color var(--transition-fast);
+				}
+		
+				a:where(:not([class*="emdash"]):not([class*="ec-"])):hover {
+					color: var(--color-brand-hover);
+				}
+		
+				img {
+					max-width: 100%;
+					height: auto;
+					display: block;
+				}
+		
+				h1, h2, h3, h4, h5, h6 {
+					font-family: var(--font-heading);
+					line-height: var(--leading-tight);
+					font-weight: var(--font-weight-heading);
+					letter-spacing: var(--tracking-snug);
+				}
+		
+				h1 {
+					font-weight: var(--font-weight-display);
+					letter-spacing: var(--tracking-tight);
+				}
+		
+				::selection {
+					background: var(--color-brand);
+					color: var(--color-on-brand);
+				}
+			}
+		
+			/* QuantEdge theme enforcement — outside @layer so it wins */
+			html, body {
+				background-color: var(--qe-bg) !important;
+				color: var(--qe-text-primary) !important;
+				margin: 0;
+				padding: 0;
+				font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif !important;
+/* ========================================================= */
+			/* 📱 FIX INLINE CODE ON IPHONE / SAFARI / MOBILE            */
+			/* ========================================================= */
+			code,
+			kbd,
+			samp,
+			main code,
+			.article-content code,
+			p code,
+			li code {
+				background-color: #10223A !important;
+				background: #10223A !important;
+				color: #38bdf8 !important;
+				-webkit-text-fill-color: #38bdf8 !important;
+				border: 1px solid rgba(56, 189, 248, 0.35) !important;
+				border-radius: 4px !important;
+				padding: 1px 5px !important;
+				font-family: var(--font-mono, monospace) !important;
+				font-size: 0.85em !important;
+				/* 📌 Allows natural inline text flow so words like 'an' and 'with' wrap naturally */
+				display: inline !important;
+				word-break: break-word !important;
+				overflow-wrap: break-word !important;
+				white-space: normal !important;
+				box-decoration-break: clone !important;
+				-webkit-box-decoration-break: clone !important;
+				box-shadow: none !important;
+			}
+
+			/* Pre blocks (multiline code blocks) reset */
+			pre code,
+			main pre code,
+			.article-content pre code {
+				background: transparent !important;
+				background-color: transparent !important;
+				border: none !important;
+				color: #f8fafc !important;
+				-webkit-text-fill-color: #f8fafc !important;
+				padding: 0 !important;
+				display: block !important;
+				white-space: pre !important;
+			}
+
+			/* Pre blocks (multiline code blocks) reset */
+			pre code,
+			main pre code,
+			.article-content pre code {
+				background: transparent !important;
+				background-color: transparent !important;
+				border: none !important;
+				color: #f8fafc !important;
+				-webkit-text-fill-color: #f8fafc !important;
+				padding: 0 !important;
+				display: block !important;
+			}
+			}
+		
+			section, header, footer, div, hr {
+				border-color: transparent !important;
+			}
+		
+			* {
+				box-sizing: border-box !important;
+			}
+		</style>
+		
+		<style>
+	/* ========================================================= */
+	/* 📌 STICKY TOP CONTAINER (LOCKED ON SCROLL)                 */
+	/* ========================================================= */
+	.sticky-top-bar {
+		position: -webkit-sticky !important;
+		position: sticky !important;
+		top: 0 !important;
+		z-index: 1000 !important;
+		width: 100%;
+		background: #071426;
+		box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+	}
+
+.market-ticker-wrapper {
+		width: 100%;
+		height: 46px !important;
+		min-height: 46px !important;
+		background: #0B192C;
+		overflow: hidden;
+		border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+		display: flex;
+		align-items: center;
+	}
+
+	.tradingview-widget-container {
+		width: 100%;
+		height: 46px !important;
+	}
+
+	/* ========================================================= */
+	/* 📌 72px SITE HEADER                                        */
+	/* ========================================================= */
+	.site-header {
+		height: 72px;
+		background: rgba(7, 20, 38, 0.98);
+		backdrop-filter: blur(12px);
+		border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+		position: relative;
+	}
+
+	.header-inner {
+		max-width: var(--qe-max-width);
+		margin: 0 auto;
+		height: 100%;
+		padding: 0 24px;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 16px;
+	}
+
+	.brand-logo {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		text-decoration: none;
+		flex-shrink: 0;
+	}
+
+	.logo-bars {
+		display: flex;
+		align-items: flex-end;
+		gap: 3px;
+		height: 24px;
+	}
+
+	.bar {
+		width: 4px;
+		background: var(--qe-accent);
+		border-radius: 2px;
+	}
+	.bar-1 { height: 14px; opacity: 0.6; }
+	.bar-2 { height: 20px; opacity: 0.85; }
+	.bar-3 { height: 26px; }
+
+	.logo-text {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.logo-name {
+		font-size: 1.25rem;
+		font-weight: 800;
+		color: #ffffff;
+		letter-spacing: -0.02em;
+		line-height: 1.1;
+	}
+
+	.logo-tag {
+		font-size: 8px;
+		color: var(--qe-text-muted);
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+	}
+
+	/* Image logo support */
+	.site-logo-img {
+		height: 48px;
+		width: auto;
+		display: block;
+		margin: -8px 0;
+	}
+
+	/* Desktop Navigation */
+	.desktop-nav {
+		display: flex;
+		align-items: center;
+		gap: 16px;
+		flex: 1;
+		min-width: 0;
+		overflow-x: auto;
+		white-space: nowrap;
+		scrollbar-width: none;
+		padding: 0 8px;
+	}
+
+	.desktop-nav::-webkit-scrollbar {
+		display: none;
+	}
+
+	.nav-item {
+		font-size: 13px;
+		font-weight: 500;
+		color: var(--qe-text-secondary);
+		text-decoration: none;
+		white-space: nowrap;
+		flex-shrink: 0;
+		transition: color 0.2s;
+	}
+
+	.nav-item:hover,
+	.nav-item.active {
+		color: #ffffff;
+	}
+
+	/* Dropdowns */
+	.nav-dropdown {
+		position: relative;
+		flex-shrink: 0;
+	}
+
+	.dropdown-trigger {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		cursor: pointer;
+		color: var(--qe-text-secondary);
+		text-decoration: none;
+		font-size: 13px;
+		white-space: nowrap;
+	}
+
+	.dropdown-trigger:hover {
+		color: #ffffff;
+	}
+
+	.arrow {
+		font-size: 9px;
+		opacity: 0.7;
+	}
+
+	.dropdown-box {
+		display: none;
+		position: absolute;
+		top: calc(100% + 12px);
+		left: 0;
+		background: #10223A;
+		border: 1px solid rgba(255, 255, 255, 0.1);
+		border-radius: 8px;
+		padding: 6px 0;
+		min-width: 220px;
+		box-shadow: 0 15px 35px rgba(0, 0, 0, 0.7);
+		z-index: 1000;
+	}
+
+	.nav-dropdown:hover .dropdown-box {
+		display: block;
+	}
+
+	.dropdown-link {
+		display: block;
+		padding: 8px 16px;
+		font-size: 12px;
+		color: var(--qe-text-secondary);
+		text-decoration: none;
+		white-space: nowrap;
+	}
+
+	.dropdown-link:hover {
+		background: var(--qe-surface-elevated);
+		color: var(--qe-accent);
+	}
+
+	/* Header right controls */
+	.header-right {
+		display: flex;
+		align-items: center;
+		gap: 14px;
+		flex-shrink: 0 !important;
+		margin-left: auto;
+	}
+
+	.search-box-locked {
+		width: 190px !important;
+		flex-shrink: 0 !important;
+	}
+
+	:global(.site-search-input) {
+		width: 100% !important;
+		padding: 7px 12px !important;
+		background: rgba(255, 255, 255, 0.05) !important;
+		border: 1px solid rgba(255, 255, 255, 0.12) !important;
+		border-radius: 6px !important;
+		color: #ffffff !important;
+		font-size: 12px !important;
+		outline: none;
+	}
+
+	:global(.site-search-input)::placeholder {
+		color: var(--qe-text-muted);
+	}
+
+	:global(.site-search-input):focus,
+	:global(.site-search-input):focus-visible {
+		outline: none;
+		border-color: var(--qe-accent) !important;
+		box-shadow: 0 0 0 3px rgba(22, 136, 248, 0.15);
+	}
+
+	/* Search results dropdown */
+	.site-search {
+		position: relative;
+		width: var(--search-input-width);
+		--emdash-search-border-focus: var(--qe-accent);
+	}
+
+	:global(.site-search-results) {
+		position: absolute;
+		top: 100%;
+		left: 0;
+		right: 0;
+		margin-top: var(--spacing-2);
+		background: var(--qe-surface);
+		border: 1px solid rgba(255, 255, 255, 0.1);
+		border-radius: 8px;
+		box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6);
+		max-height: 400px;
+		overflow-y: auto;
+		z-index: 1000;
+	}
+
+	:global(.site-search-results .emdash-live-search-loading),
+	:global(.site-search-results .emdash-live-search-no-results) {
+		padding: var(--spacing-4);
+		text-align: center;
+		color: var(--qe-text-muted);
+		font-size: var(--font-size-sm);
+	}
+
+	:global(.site-search-result) {
+		display: block;
+		padding: var(--spacing-3) var(--spacing-4);
+		text-decoration: none;
+		color: var(--qe-text-primary);
+		border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+		transition: background var(--transition-fast);
+	}
+
+	:global(.site-search-result):last-child {
+		border-bottom: none;
+	}
+
+	:global(.site-search-result):hover,
+	:global(.site-search-result):focus,
+	:global(.site-search-result.focused) {
+		background: var(--qe-surface-elevated);
+		outline: none;
+	}
+
+	:global(.site-search-result .emdash-live-search-result-title) {
+		display: block;
+		font-weight: 500;
+		font-size: var(--font-size-sm);
+		color: var(--qe-text-primary);
+	}
+
+	:global(.site-search-result .emdash-live-search-result-collection) {
+		display: block;
+		font-size: var(--font-size-xs);
+		color: var(--qe-text-muted);
+		text-transform: uppercase;
+		letter-spacing: var(--tracking-wide);
+		margin-top: 2px;
+	}
+
+	:global(.site-search-result .emdash-live-search-result-snippet) {
+		display: block;
+		font-size: var(--font-size-sm);
+		color: var(--qe-text-muted);
+		margin-top: var(--spacing-1);
+		line-height: var(--leading-snug);
+	}
+
+	:global(.site-search-result .emdash-live-search-result-snippet mark) {
+		font-weight: 600;
+		color: var(--qe-text-primary);
+	}
+
+	/* Header action buttons */
+	.btn-subscribe-header {
+		background: var(--qe-accent);
+		color: #ffffff;
+		font-size: 13px;
+		font-weight: 600;
+		padding: 8px 18px;
+		border-radius: 6px;
+		text-decoration: none;
+		white-space: nowrap;
+		flex-shrink: 0;
+	}
+
+	.btn-admin-header {
+		background: rgba(255, 255, 255, 0.08);
+		color: var(--qe-text-secondary);
+		font-size: 13px;
+		padding: 8px 14px;
+		border-radius: 6px;
+		text-decoration: none;
+	}
+
+	/* Mobile toggle + drawer */
+	.mobile-menu-btn {
+		display: none;
+		flex-direction: column;
+		gap: 5px;
+		background: none;
+		border: none;
+		cursor: pointer;
+		padding: 4px;
+	}
+
+	.mobile-menu-btn span {
+		width: 22px;
+		height: 2px;
+		background: #ffffff;
+		border-radius: 2px;
+	}
+
+	.mobile-drawer {
+		display: none;
+		position: absolute;
+		top: 100%;
+		left: 0;
+		right: 0;
+		background: var(--qe-surface);
+		border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+		padding: 20px;
+		max-height: 80vh;
+		overflow-y: auto;
+		box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+	}
+
+	.mobile-drawer.open {
+		display: block;
+	}
+
+	.mobile-search-area {
+		margin-bottom: 16px;
+	}
+
+	.mobile-nav-links {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+	}
+
+	.mobile-nav-item {
+		font-size: 15px;
+		font-weight: 600;
+		color: #ffffff;
+		text-decoration: none;
+		padding: 6px 0;
+		border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+	}
+
+	.mobile-nav-group {
+		padding: 8px 0;
+		border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+	}
+
+	.mobile-group-title {
+		font-size: 11px;
+		font-weight: 700;
+		text-transform: uppercase;
+		color: var(--qe-accent);
+		margin-bottom: 8px;
+	}
+
+	.mobile-sublinks {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		padding-left: 12px;
+	}
+
+	.mobile-sublink {
+		font-size: 13px;
+		color: var(--qe-text-secondary);
+		text-decoration: none;
+	}
+
+	/* ========================================================= */
+	/* 📌 MAIN CONTENT AREA                                       */
+	/* ========================================================= */
+	main {
+		min-height: calc(100vh - 72px - 300px);
+		color: var(--qe-text-primary);
+	}
+
+	/* ========================================================= */
+	/* 📬 NEWSLETTER SECTION                                      */
+	/* ========================================================= */
+	.newsletter-section {
+		max-width: var(--qe-max-width);
+		margin: 3rem auto;
+		padding: 0 var(--spacing-6);
+	}
+
+	.newsletter-card {
+		background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+		border: 1px solid rgba(255, 255, 255, 0.1);
+		border-radius: var(--radius-lg);
+		padding: var(--spacing-8);
+		display: grid;
+		grid-template-columns: 1.5fr 1fr;
+		gap: var(--spacing-8);
+		align-items: center;
+		box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+	}
+
+	.newsletter-pill {
+		display: inline-block;
+		background: rgba(2, 132, 199, 0.2);
+		color: #38bdf8;
+		border: 1px solid rgba(56, 189, 248, 0.3);
+		border-radius: 9999px;
+		padding: 0.25rem 0.75rem;
+		font-size: 0.75rem;
+		font-weight: 700;
+		letter-spacing: 0.05em;
+		margin-bottom: 0.75rem;
+	}
+
+	.newsletter-title {
+		font-size: var(--font-size-xl);
+		font-weight: 700;
+		color: #f8fafc;
+		line-height: 1.25;
+		margin-bottom: 0.5rem;
+	}
+
+	.newsletter-desc {
+		font-size: var(--font-size-sm);
+		color: #94a3b8;
+		line-height: 1.5;
+	}
+
+	.newsletter-form {
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
+	}
+
+	.newsletter-input {
+		width: 100%;
+		padding: 0.75rem 1rem;
+		border-radius: var(--radius);
+		border: 1px solid rgba(255, 255, 255, 0.15);
+		background: rgba(15, 23, 42, 0.6);
+		color: #fff;
+		font-size: var(--font-size-sm);
+		outline: none;
+	}
+
+	.newsletter-input:focus {
+		border-color: #38bdf8;
+	}
+
+	.newsletter-btn {
+		width: 100%;
+		padding: 0.75rem;
+		background: #0284c7;
+		color: #fff;
+		font-weight: 700;
+		font-size: var(--font-size-sm);
+		border: none;
+		border-radius: var(--radius);
+		cursor: pointer;
+		transition: background 0.2s;
+	}
+
+	.newsletter-btn:hover {
+		background: #0369a1;
+	}
+
+	/* ========================================================= */
+	/* ⚖️ FINANCIAL DISCLAIMER                                    */
+	/* ========================================================= */
+/* ⚖️ Financial Disclaimer (Forces Dark Navy on all devices) */
+	.financial-disclaimer-section {
+		background: #0B192C !important;
+		border-top: 1px solid rgba(255, 255, 255, 0.06) !important;
+		border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+		padding: var(--spacing-8) var(--spacing-6);
+	}
+
+	.disclaimer-text {
+		color: #94A3B8 !important;
+	}
+
+	.disclaimer-inner {
+		max-width: var(--qe-max-width);
+		margin: 0 auto;
+	}
+
+	.disclaimer-badge {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		font-size: var(--font-size-xs);
+		font-weight: 700;
+		letter-spacing: var(--tracking-wider);
+		color: #eab308;
+		margin-bottom: var(--spacing-3);
+		text-transform: uppercase;
+	}
+
+	.disclaimer-text {
+		font-size: 0.75rem;
+		line-height: 1.6;
+		color: var(--qe-text-muted);
+		margin-bottom: 0.5rem;
+	}
+
+	.disclaimer-text:last-child {
+		margin-bottom: 0;
+	}
+
+	.disclaimer-text strong {
+		color: var(--qe-text-secondary);
+	}
+
+	/* ========================================================= */
+	/* 📌 INSTITUTIONAL FOOTER                                    */
+	/* ========================================================= */
+	.qe-footer {
+		background: #050E1A;
+		padding: 64px 0 28px;
+		margin-top: 40px;
+	}
+
+	.footer-container {
+		max-width: var(--qe-max-width);
+		margin: 0 auto;
+		padding: 0 24px;
+	}
+
+	.footer-grid {
+		display: grid;
+		grid-template-columns: 2fr 1fr 1fr 1.8fr;
+		gap: 40px;
+		margin-bottom: 48px;
+	}
+
+	.brand-desc {
+		font-size: 13px;
+		line-height: 1.6;
+		color: var(--qe-text-secondary);
+		margin: 16px 0 20px;
+		max-width: 320px;
+	}
+
+	.footer-socials {
+		display: flex;
+		gap: 12px;
+	}
+
+	.social-icon {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 32px;
+		height: 32px;
+		border-radius: 6px;
+		background: rgba(255, 255, 255, 0.05);
+		color: var(--qe-text-secondary);
+		text-decoration: none;
+		transition: all 0.2s;
+	}
+
+	.social-icon:hover {
+		background: var(--qe-accent);
+		color: #ffffff;
+	}
+
+	.col-title {
+		font-size: 13px;
+		font-weight: 700;
+		color: #ffffff;
+		margin: 0 0 18px;
+	}
+
+	.col-links {
+		list-style: none;
+		padding: 0;
+		margin: 0;
+	}
+
+	.col-links li {
+		margin-bottom: 12px;
+	}
+
+	.col-links a {
+		color: var(--qe-text-secondary);
+		text-decoration: none;
+		font-size: 13px;
+		transition: color 0.2s;
+	}
+
+	.col-links a:hover {
+		color: #ffffff;
+	}
+
+	.risk-disclaimer-box {
+		margin-top: 20px;
+		background: rgba(16, 34, 58, 0.7);
+		border: 1px solid rgba(234, 179, 8, 0.35);
+		border-radius: 8px;
+		padding: 14px 16px;
+	}
+
+	.risk-title {
+		font-size: 11px;
+		font-weight: 700;
+		color: #eab308;
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		margin-bottom: 6px;
+	}
+
+	.risk-text {
+		font-size: 11px;
+		color: var(--qe-text-secondary);
+		line-height: 1.5;
+		margin: 0;
+	}
+
+	/* Footer image logo */
+	.footer-logo-img {
+		height: 24px;
+		width: auto;
+	}
+
+	/* Footer widgets */
+	.footer-widgets-section :global(.widget) {
+		color: var(--qe-text-secondary);
+	}
+
+	.footer-widgets-section :global(.widget__title) {
+		font-size: 13px;
+		font-weight: 700;
+		color: #ffffff;
+		margin-bottom: 18px;
+	}
+
+	.footer-widgets-section :global(.widget__content) {
+		color: var(--qe-text-secondary);
+		font-size: 13px;
+		line-height: 1.6;
+	}
+
+	.footer-bottom-bar {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		padding-top: 24px;
+		border-top: 1px solid rgba(255, 255, 255, 0.05);
+		font-size: 12px;
+		color: var(--qe-text-muted);
+	}
+
+	/* Theme switcher */
+	.theme-switcher {
+		display: flex;
+		gap: 4px;
+		padding: 4px;
+		background: rgba(255, 255, 255, 0.05);
+		border-radius: 6px;
+	}
+
+	.theme-btn {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 32px;
+		height: 28px;
+		background: transparent;
+		border: none;
+		color: var(--qe-text-muted);
+		border-radius: 4px;
+		cursor: pointer;
+		transition: all 0.2s;
+	}
+
+	.theme-btn:hover {
+		color: var(--qe-text-secondary);
+	}
+
+	.theme-btn.active {
+		background: var(--qe-bg);
+		color: var(--qe-text-primary);
+		box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+	}
+
+	.theme-btn svg {
+		width: 16px;
+		height: 16px;
+	}
+
+	/* ========================================================= */
+	/* 📝 ARTICLE CONTENT & PROSE TYPOGRAPHY (DARK MODE FIX)      */
+	/* ========================================================= */
+	main p,
+	main li,
+	main ul,
+	main ol,
+	main span:not(.card-category-pill):not(.badge-mixed) {
+		color: var(--qe-text-primary);
+	}
+
+	main h1,
+	main h2,
+	main h3,
+	main h4,
+	main h5,
+	main h6 {
+		color: #ffffff;
+	}
+
+	main a {
+		color: var(--qe-accent);
+		text-decoration: underline;
+		text-underline-offset: 4px;
+	}
+
+	main a:hover {
+		color: var(--qe-accent-hover);
+	}
+
+	/* Inline code (single consolidated rule) */
+	.article-content code,
+	.prose code,
+	main code {
+		background-color: rgba(22, 136, 248, 0.15) !important;
+		color: #38bdf8 !important;
+		border: 1px solid rgba(22, 136, 248, 0.3) !important;
+		border-radius: 4px !important;
+		padding: 2px 6px !important;
+		font-family: var(--font-mono) !important;
+		font-size: 0.9em !important;
+		display: inline-block;
+		vertical-align: middle;
+		line-height: 1.2;
+		text-shadow: none !important;
+	}
+
+	/* Ensure text inside inline code is visible */
+	.article-content code *,
+	.prose code *,
+	main code * {
+		color: #38bdf8 !important;
+		background: transparent !important;
+	}
+
+	/* Code blocks (pre) */
+	main pre {
+		background: #050E1A !important;
+		border: 1px solid rgba(255, 255, 255, 0.1);
+		padding: 16px;
+		border-radius: 8px;
+		overflow-x: auto;
+	}
+
+	/* Single reset for code inside pre blocks */
+	.article-content pre code,
+	.prose pre code,
+	main pre code {
+		background-color: transparent !important;
+		color: var(--qe-text-primary) !important;
+		border: none !important;
+		padding: 0 !important;
+		display: block;
+		text-shadow: none !important;
+	}
+
+	/* ========================================================= */
+	/* 📱 RESPONSIVE                                              */
+	/* ========================================================= */
+	/* ========================================================= */
+	/* 📱 BULLETPROOF MOBILE HEADER & HAMBURGER (ALL PHONES)     */
+	/* ========================================================= */
+	@media (max-width: 1024px) {
+		.header-inner {
+			padding: 0 16px !important;
+		}
+
+		.desktop-nav {
+			display: none !important;
+		}
+
+		.search-box-locked {
+			display: none !important;
+		}
+
+		.header-right {
+			gap: 10px !important;
+			margin-left: auto !important;
+		}
+
+		/* Hide bulky desktop button on small screens so hamburger NEVER gets pushed off */
+		.btn-subscribe-header,
+		.btn-admin-header {
+			display: none !important;
+		}
+
+		/* Prominent, easy-to-tap Hamburger Button */
+		.mobile-menu-btn {
+			display: flex !important;
+			flex-direction: column !important;
+			justify-content: center !important;
+			align-items: center !important;
+			width: 38px !important;
+			height: 38px !important;
+			border-radius: 6px !important;
+			background: rgba(255, 255, 255, 0.08) !important;
+			border: 1px solid rgba(255, 255, 255, 0.12) !important;
+			cursor: pointer !important;
+			flex-shrink: 0 !important;
+		}
+
+		.mobile-menu-btn span {
+			width: 20px;
+			height: 2px;
+			background: #ffffff;
+			border-radius: 2px;
+			margin: 2px 0;
+		}
+
+		.footer-grid {
+			grid-template-columns: 1fr 1fr;
+			gap: 32px;
+		}
+	}
+
+	@media (max-width: 768px) {
+		.newsletter-card {
+			grid-template-columns: 1fr;
+			padding: var(--spacing-6);
+			gap: var(--spacing-6);
+		}
+	}
+
+	@media (max-width: 640px) {
+		.brand-logo .logo-tag {
+			display: none; /* Keeps logo compact on small 375px screens */
+		}
+
+		.footer-grid {
+			grid-template-columns: 1fr;
+		}
+
+		.footer-bottom-bar {
+			flex-direction: column;
+			gap: 12px;
+			text-align: center;
+		}
+	}
+	@media (max-width: 640px) {
+		.footer-grid {
+			grid-template-columns: 1fr;
+		}
+		.footer-bottom-bar {
+			flex-direction: column;
+			gap: 12px;
+			text-align: center;
+		}
+	}
+</style>
 	</head>
 	<body>
 		<EmDashBodyStart page={pageCtx} />
 
-		<!-- 📈 1. LIVE TRADINGVIEW MARKET TICKER TAPE -->
-		<div class="market-ticker-wrapper">
-			<div class="tradingview-widget-container" id="tradingview-ticker-container">
-				<div class="tradingview-widget-container__widget"></div>
+		<div class="sticky-top-bar">
+			<div class="market-ticker-wrapper">
+				<div class="tradingview-widget-container" id="tv-top-ticker">
+					<div class="tradingview-widget-container__widget"></div>
+				</div>
 			</div>
-		</div>
 
-		<script is:inline>
-			(function() {
-				const container = document.getElementById('tradingview-ticker-container');
-				if (!container) return;
-				const tvScript = document.createElement('script');
-				tvScript.type = 'text/javascript';
-				tvScript.src = 'https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js';
-				tvScript.async = true;
-				tvScript.innerHTML = JSON.stringify({
-					"symbols": [
-						{ "proName": "FOREXCOM:SPXUSD", "title": "S&P 500" },
-						{ "proName": "FOREXCOM:NSXUSD", "title": "Nasdaq 100" },
-						{ "proName": "FOREXCOM:DJI", "title": "Dow Jones" },
-						{ "proName": "TVC:US10Y", "title": "US 10Y Yield" },
-						{ "proName": "TVC:GOLD", "title": "Gold" },
-						{ "proName": "TVC:USOIL", "title": "Crude Oil" },
-						{ "proName": "BINANCE:BTCUSDT", "title": "Bitcoin" }
-					],
-					"showSymbolLogo": true,
-					"isTransparent": false,
-					"displayMode": "adaptive",
-					"colorTheme": "dark",
-					"locale": "en"
-				});
-				container.appendChild(tvScript);
-			})();
-		</script>
+			<header class="site-header">
+				<div class="header-inner">
+					<a href="/" class="brand-logo">
+						{siteLogo ? (
+							<img src={siteLogo.url} alt={siteLogo.alt || siteTitle} class="site-logo-img" />
+						) : (
+							<>
+								<div class="logo-bars">
+									<span class="bar bar-1"></span>
+									<span class="bar bar-2"></span>
+									<span class="bar bar-3"></span>
+								</div>
+								<div class="logo-text">
+									<span class="logo-name">{siteTitle || "QuantEdge"}</span>
+									<span class="logo-tag">Research. Evidence. Performance.</span>
+								</div>
+							</>
+						)}
+					</a>
 
-		<!-- 2. MAIN HEADER -->
-		<header class="site-header">
-			<nav class="nav">
-				<a href="/" class="site-title">
-					{siteLogo
-						? <img src={siteLogo.url} alt={siteLogo.alt || siteTitle} class="site-logo-img" />
-						: siteTitle
-					}
-				</a>
-				
-				<div class="nav-right">
-					<LiveSearch
-						placeholder="Search..."
-						class="site-search"
-						inputClass="site-search-input"
-						resultsClass="site-search-results"
-						resultClass="site-search-result"
-						collections={["posts", "pages"]}
-					/>
-					<div class="nav-links">
-						{
-							menu?.items.map((item) => (
-								<a href={item.url} target={item.target}>
-									{item.label}
-								</a>
-							))
-						}
+					<nav class="desktop-nav">
+						{menuTree.map((item) => (
+							item.children && item.children.length > 0 ? (
+								<div class="nav-dropdown">
+									<a href={item.url || "#"} class="dropdown-trigger">
+										{item.label} <span class="arrow">▾</span>
+									</a>
+									<div class="dropdown-box">
+										{item.children.map((child) => (
+											<a href={child.url} target={child.target} class="dropdown-link">{child.label}</a>
+										))}
+									</div>
+								</div>
+							) : (
+								<a href={item.url} target={item.target} class="nav-item">{item.label}</a>
+							)
+						))}
+					</nav>
+
+					<div class="header-right">
+						<div class="search-box-locked">
+							<LiveSearch
+								placeholder="Search research..."
+								class="site-search"
+								inputClass="site-search-input"
+								resultsClass="site-search-results"
+								resultClass="site-search-result"
+								collections={["posts", "pages"]}
+							/>
+						</div>
+						{isLoggedIn ? (
+							<a href="/_emdash/admin" class="btn-admin-header">Admin</a>
+						) : (
+							<a href="#subscribe" class="btn-subscribe-header">Subscribe</a>
+						)}
+						<button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle menu">
+							<span></span><span></span><span></span>
+						</button>
 					</div>
 				</div>
-				{
-					isLoggedIn && (
-						<a href="/_emdash/admin" class="nav-admin">
-							Admin
-						</a>
-					)
-				}
-			</nav>
-		</header>
 
-		<!-- 3. TOP BANNER AD (Layout-safe, zero whitespace if empty) -->
-		<div class="ad-wrapper-top">
-			<AdSlot format="horizontal" />
+				<div class="mobile-drawer" id="mobileDrawer">
+					<div class="mobile-search-area">
+						<LiveSearch placeholder="Search..." class="site-search-mobile" inputClass="site-search-input" collections={["posts", "pages"]} />
+					</div>
+					<nav class="mobile-nav-links">
+						{menuTree.map((item) => (
+							item.children && item.children.length > 0 ? (
+								<div class="mobile-nav-group">
+									<div class="mobile-group-title">{item.label}</div>
+									<div class="mobile-sublinks">
+										{item.children.map((child) => (
+											<a href={child.url} class="mobile-sublink">{child.label}</a>
+										))}
+									</div>
+								</div>
+							) : (
+								<a href={item.url} class="mobile-nav-item">{item.label}</a>
+							)
+						))}
+					</nav>
+				</div>
+			</header>
 		</div>
 
-		<!-- 4. MAIN CONTENT AREA -->
 		<main>
 			<slot />
 		</main>
 
-		<!-- 5. BOTTOM IN-ARTICLE AD (Layout-safe) -->
-		<div class="ad-wrapper-bottom">
-			<AdSlot format="auto" />
-		</div>
-
-		<!-- 6. 📬 PRE-MARKET BRIEFING NEWSLETTER BOX -->
-		<section class="newsletter-section">
+		<section class="newsletter-section" id="subscribe">
 			<div class="newsletter-card">
 				<div class="newsletter-content">
 					<div class="newsletter-pill">PRE-MARKET BRIEFING</div>
@@ -196,29 +1289,14 @@ const isLoggedIn = !!Astro.locals.user;
 						Join 15,000+ traders receiving our daily macro thesis, key S&P 500 support/resistance levels, and sector rotation analysis every morning at 8:00 AM EST.
 					</p>
 				</div>
-					<form 
-					    class="newsletter-form" 
-					    action="https://buttondown.com/api/emails/embed-subscribe/aardess" 
-					    method="post"
-					    target="popupwindow"
-					>
-					    <input 
-					        type="email" 
-					        name="email"
-					        placeholder="Enter your institutional or work email..." 
-					        required 
-					        class="newsletter-input" 
-					        autocomplete="email"
-					    />
-					    <input type="hidden" name="embed" value="1" />
-					    <button type="submit" class="newsletter-btn">
-					        Subscribe Free
-					    </button>
-					</form>
+				<form class="newsletter-form" action="https://buttondown.com/api/emails/embed-subscribe/aardess" method="post" target="popupwindow">
+					<input type="email" name="email" placeholder="Enter your institutional or work email..." required class="newsletter-input" autocomplete="email" />
+					<input type="hidden" name="embed" value="1" />
+					<button type="submit" class="newsletter-btn">Subscribe Free</button>
+				</form>
 			</div>
 		</section>
 
-		<!-- 7. ⚖️ REGULATORY FINANCIAL & RISK DISCLAIMER (SEC/FINRA COMPLIANT) -->
 		<section class="financial-disclaimer-section">
 			<div class="disclaimer-inner">
 				<div class="disclaimer-badge">
@@ -230,7 +1308,7 @@ const isLoggedIn = !!Astro.locals.user;
 					<span>IMPORTANT FINANCIAL & INVESTMENT DISCLAIMER</span>
 				</div>
 				<p class="disclaimer-text">
-					<strong>US Stocks Market</strong> is a financial news, market research, and educational platform. Content, analysis, chart breakdowns, and viewpoint articles published on this website are for <strong>informational and educational purposes only</strong> and do not constitute personal financial, investment, legal, or tax advice.
+					<strong>Tape Evidence</strong> is a financial news, market research, and educational platform. Content, analysis, chart breakdowns, and viewpoint articles published on this website are for <strong>informational and educational purposes only</strong> and do not constitute personal financial, investment, legal, or tax advice.
 				</p>
 				<p class="disclaimer-text">
 					Trading equities, options, futures, derivatives, and cryptocurrencies carries a high degree of risk and substantial capital loss is possible. Past performance of any trading methodology, thesis, or historical chart is no guarantee of future returns. Always conduct independent due diligence and consult a certified financial planner before executing any financial transactions.
@@ -238,152 +1316,86 @@ const isLoggedIn = !!Astro.locals.user;
 			</div>
 		</section>
 
-		<!-- 8. SITE FOOTER -->
-		<footer class="site-footer">
-			<div class="footer-inner">
+		<footer class="qe-footer">
+			<div class="footer-container">
 				<div class="footer-grid">
-					<div class="footer-brand">
-						<a href="/" class="footer-logo">
-							{siteLogo
-								? <img src={siteLogo.url} alt={siteLogo.alt || siteTitle} class="footer-logo-img" />
-								: siteTitle
-							}
-						</a>
-						<p class="footer-tagline">{siteTagline}</p>
+					<div class="footer-col brand-col">
+						<div class="brand-logo">
+							{siteLogo ? (
+								<img src={siteLogo.url} alt={siteLogo.alt || siteTitle} class="footer-logo-img" />
+							) : (
+								<>
+									<div class="logo-bars">
+										<span class="bar bar-1"></span>
+										<span class="bar bar-2"></span>
+										<span class="bar bar-3"></span>
+									</div>
+									<div class="logo-text">
+										<span class="logo-name">{siteTitle || "QuantEdge"}</span>
+										<span class="logo-tag">Research. Evidence. Performance.</span>
+									</div>
+								</>
+							)}
+						</div>
+						<p class="brand-desc">Quantitative research, market intelligence, and disciplined execution.</p>
+						<div class="footer-socials">
+							{socialMenu?.items.map((item) => (
+								<a href={item.url} target={item.target} rel={item.target === "_blank" ? "noopener noreferrer" : undefined} class="social-icon" aria-label={item.label}>
+									{/* SVG based on item.label or generic */}
+								</a>
+							))}
+						</div>
 					</div>
-					<div class="footer-nav">
-						<h4 class="footer-heading">Navigate</h4>
-						<ul class="footer-links">
+					<div class="footer-col">
+						<h4 class="col-title">Quick Links</h4>
+						<ul class="col-links">
 							<li><a href="/">Home</a></li>
-							<li><a href="/posts">All Posts</a></li>
-							{
-								pages.slice(0, 3).map((page) => (
-									<li>
-										<a href={`/pages/${page.data.slug || page.id}`}>
-											{page.data.title}
-										</a>
-									</li>
-								))
-							}
+							<li><a href="#research">Research</a></li>
+							<li><a href="#performance">Performance</a></li>
+							<li><a href="/posts">All Reports</a></li>
 						</ul>
 					</div>
-					<div class="footer-nav">
-						<h4 class="footer-heading">Connect</h4>
-						<ul class="footer-links">
-							{
-								socialMenu?.items.map((item) => (
-									<li>
-										<a
-											href={item.url}
-											target={item.target}
-											rel={
-												item.target === "_blank"
-													? "noopener noreferrer"
-													: undefined
-											}
-										>
-											{item.label}
-										</a>
-									</li>
-								))
-							}
-							<li><a href="/rss.xml">RSS Feed</a></li>
+					<div class="footer-col">
+						<h4 class="col-title">Resources</h4>
+						<ul class="col-links">
+							<li><a href="#strategies">Strategies</a></li>
+							<li><a href="#autopsies">Autopsies</a></li>
+							<li><a href="#methodology">Methodology</a></li>
+							<li><a href="/category/market-analysis">Market Analysis</a></li>
 						</ul>
+					</div>
+					<div class="footer-col legal-col">
+						<h4 class="col-title">Legal</h4>
+						<ul class="col-links">
+							<li><a href="/pages/privacy-policy">Privacy Policy</a></li>
+							<li><a href="/pages/terms">Terms of Service</a></li>
+							<li><a href="/pages/disclaimer">Risk Disclosure</a></li>
+							<li><a href="/pages/contact">Contact Us</a></li>
+						</ul>
+						<div class="risk-disclaimer-box">
+							<div class="risk-title"><span>⚠️</span> Risk Disclaimer</div>
+							<p class="risk-text">Trading involves substantial risk of loss. Past performance is not indicative of future results.</p>
+						</div>
 					</div>
 					<div class="footer-widgets-section">
 						<WidgetArea name="footer" />
 					</div>
 				</div>
-				<div class="footer-bottom">
-					<p class="footer-copyright">
-						Powered by <a href="https://emdashcms.com">EmDash</a>
-					</p>
-					<div class="theme-switcher">
-						<button
-							type="button"
-							class="theme-btn"
-							data-theme="light"
-							aria-label="Light mode"
-						>
-							<svg
-								width="16"
-								height="16"
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="2"
-								stroke-linecap="round"
-								stroke-linejoin="round"
-								><circle cx="12" cy="12" r="5"></circle><line
-									x1="12"
-									y1="1"
-									x2="12"
-									y2="3"></line><line x1="12" y1="21" x2="12" y2="23"
-								></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"
-								></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"
-								></line><line x1="1" y1="12" x2="3" y2="12"></line><line
-									x1="21"
-									y1="12"
-									x2="23"
-									y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"
-								></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"
-								></line></svg
-							>
-						</button>
-						<button
-							type="button"
-							class="theme-btn"
-							data-theme="dark"
-							aria-label="Dark mode"
-						>
-							<svg
-								width="16"
-								height="16"
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="2"
-								stroke-linecap="round"
-								stroke-linejoin="round"
-								><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"
-								></path></svg
-							>
-						</button>
-						<button
-							type="button"
-							class="theme-btn"
-							data-theme="system"
-							aria-label="System theme"
-						>
-							<svg
-								width="16"
-								height="16"
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="2"
-								stroke-linecap="round"
-								stroke-linejoin="round"
-								><rect x="2" y="3" width="20" height="14" rx="2" ry="2"
-								></rect><line x1="8" y1="21" x2="16" y2="21"></line><line
-									x1="12"
-									y1="17"
-									x2="12"
-									y2="21"></line></svg
-							>
-						</button>
+				<div class="footer-bottom-bar">
+					<div>© 2026 {siteTitle || "QuantEdge"}. All rights reserved.</div>
+					<div class="footer-bottom-right">
 					</div>
 				</div>
 			</div>
 		</footer>
-
+		
 		<script>
 			// Theme switcher
 			const THEME_REGEX = /theme=([^;]+)/;
 			const themeBtns =
 				document.querySelectorAll<HTMLButtonElement>(".theme-btn");
 			const root = document.documentElement;
-
+		
 			function setCookie(
 				name: string,
 				value: string,
@@ -396,7 +1408,7 @@ const isLoggedIn = !!Astro.locals.user;
 					document.cookie = `${name}=${value}; path=/; max-age=${maxAge}; SameSite=Lax${secure}`;
 				}
 			}
-
+		
 			function setTheme(theme: string) {
 				if (theme === "system") {
 					setCookie("theme", "");
@@ -408,28 +1420,28 @@ const isLoggedIn = !!Astro.locals.user;
 				}
 				updateActiveBtn(theme);
 			}
-
+		
 			function updateActiveBtn(theme: string) {
 				themeBtns.forEach((btn) => {
 					btn.classList.toggle("active", btn.dataset.theme === theme);
 				});
 			}
-
+		
 			function getStoredTheme(): string {
 				const match = document.cookie.match(THEME_REGEX);
 				return match ? match[1] : "system";
 			}
-
+		
 			// Initialize
 			const storedTheme = getStoredTheme();
 			setTheme(storedTheme);
-
+		
 			themeBtns.forEach((btn) => {
 				btn.addEventListener("click", () => {
 					setTheme(btn.dataset.theme || "system");
 				});
 			});
-
+		
 			// ⌘K / Ctrl+K to focus search
 			document.addEventListener("keydown", (e) => {
 				if ((e.metaKey || e.ctrlKey) && e.key === "k") {
@@ -443,704 +1455,45 @@ const isLoggedIn = !!Astro.locals.user;
 				}
 			});
 		</script>
-
-		<style is:global>
-			@layer base;
-
-			@layer base {
-				*:where(:not([class*="emdash"]):not([class*="ec-"])),
-				*:where(:not([class*="emdash"]):not([class*="ec-"]))::before,
-				*:where(:not([class*="emdash"]):not([class*="ec-"]))::after {
-					box-sizing: border-box;
+		
+		<script is:inline>
+			(function() {
+				const box = document.getElementById('tv-top-ticker');
+				if (box && !box.querySelector('script')) {
+					const s = document.createElement('script');
+					s.type = 'text/javascript';
+					s.src = 'https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js';
+					s.async = true;
+					s.text = JSON.stringify({
+						"symbols": [
+							{ "proName": "BINANCE:BTCUSDT", "title": "BTC/USD" },
+							{ "proName": "TVC:GOLD", "title": "XAU/USD" },
+							{ "proName": "FX:EURUSD", "title": "EUR/USD" },
+							{ "proName": "FX:GBPUSD", "title": "GBP/USD" },
+							{ "proName": "FOREXCOM:SPXUSD", "title": "S&P 500" },
+							{ "proName": "FOREXCOM:NSXUSD", "title": "Nasdaq 100" },
+							{ "proName": "TVC:US10Y", "title": "US 10Y" }
+						],
+						"showSymbolLogo": true,
+						"isTransparent": false,
+						"displayMode": "adaptive",
+						"colorTheme": "dark",
+						"locale": "en"
+					});
+					box.appendChild(s);
 				}
-
-				html, body {
-					max-width: 100vw;
-					overflow-x: hidden;
-				}
-
-				body,
-				h1,
-				h2,
-				h3,
-				h4,
-				h5,
-				h6,
-				p,
-				ul,
-				ol,
-				figure,
-				blockquote,
-				dl,
-				dd {
-					margin: 0;
-				}
-
-				ul,
-				ol {
-					padding: 0;
-				}
-
-				@supports (color: light-dark(#000, #fff)) {
-					:root.light {
-						color-scheme: light;
-					}
-
-					:root.dark {
-						color-scheme: dark;
-					}
-				}
-
-				html {
-					scroll-behavior: smooth;
-				}
-
-				body {
-					font-family: var(--font-body);
-					font-size: var(--font-size-base);
-					line-height: var(--leading-relaxed);
-					color: var(--color-text);
-					background: var(--color-bg);
-					-webkit-font-smoothing: antialiased;
-					-moz-osx-font-smoothing: grayscale;
-					min-height: 100vh;
-				}
-
-				a:where(:not([class*="emdash"]):not([class*="ec-"])) {
-					color: var(--color-brand);
-					text-decoration: none;
-					transition: color var(--transition-fast);
-				}
-
-				a:where(:not([class*="emdash"]):not([class*="ec-"])):hover {
-					color: var(--color-brand-hover);
-				}
-
-				img {
-					max-width: 100%;
-					height: auto;
-					display: block;
-				}
-
-				h1,
-				h2,
-				h3,
-				h4,
-				h5,
-				h6 {
-					font-family: var(--font-heading);
-					line-height: var(--leading-tight);
-					font-weight: var(--font-weight-heading);
-					letter-spacing: var(--tracking-snug);
-				}
-
-				h1 {
-					font-weight: var(--font-weight-display);
-					letter-spacing: var(--tracking-tight);
-				}
-
-				::selection {
-					background: var(--color-brand);
-					color: var(--color-on-brand);
-				}
-			}
-		</style>
-
-		<style>
-			/* 📈 Ticker Tape */
-			.market-ticker-wrapper {
-				width: 100%;
-				overflow: hidden;
-				background: #0f172a;
-				border-bottom: 1px solid var(--color-border-subtle);
-				min-height: 46px;
-			}
-
-			.site-header {
-				position: sticky;
-				top: 0;
-				z-index: 100;
-				background: color-mix(in srgb, var(--color-bg) 65%, transparent);
-				backdrop-filter: blur(12px);
-				-webkit-backdrop-filter: blur(12px);
-				border-bottom: 1px solid var(--color-border-subtle);
-			}
-
-			.nav {
-				display: flex;
-				justify-content: space-between;
-				align-items: center;
-				max-width: var(--wide-width);
-				margin: 0 auto;
-				padding: var(--spacing-4) var(--spacing-6);
-				height: var(--nav-height);
-			}
-
-			.site-title {
-				font-size: var(--font-size-lg);
-				font-weight: 600;
-				color: var(--color-text);
-				text-decoration: none;
-				letter-spacing: var(--tracking-snug);
-			}
-
-			.site-title:hover {
-				color: var(--color-brand);
-			}
-
-			.site-logo-img {
-				height: 48px;
-				width: auto;
-				display: block;
-				margin: -8px 0;
-			}
-
-			.nav-right {
-				display: flex;
-				align-items: center;
-				gap: var(--spacing-6);
-				margin-inline-start: auto;
-			}
-
-			.nav-links {
-				display: flex;
-				gap: var(--spacing-5);
-				font-size: var(--font-size-sm);
-			}
-
-			.nav-links a {
-				text-decoration: none;
-				color: var(--color-text);
-				transition: color var(--transition-fast);
-			}
-
-			.nav-links a:hover {
-				color: var(--color-brand);
-			}
-
-			.nav-admin {
-				font-size: var(--font-size-sm);
-				color: var(--color-text-secondary);
-				text-decoration: none;
-				transition: color var(--transition-fast);
-			}
-
-			.nav-admin:hover {
-				color: var(--color-text);
-			}
-
-			/* Search styling */
-			.site-search {
-				position: relative;
-				width: var(--search-input-width);
-				--emdash-search-border-focus: var(--color-brand);
-			}
-
-			:global(.site-search-input) {
-				width: var(--search-input-width);
-				padding: var(--spacing-2) var(--spacing-3);
-				font-family: var(--font-body);
-				font-size: var(--font-size-sm);
-				border: 1px solid var(--color-border);
-				border-radius: var(--radius);
-				background: var(--color-bg);
-				color: var(--color-text);
-				transition:
-					border-color var(--transition-fast),
-					box-shadow var(--transition-fast);
-			}
-
-			:global(.site-search-input)::placeholder {
-				color: var(--color-muted);
-			}
-
-			:global(.site-search-input):focus,
-			:global(.site-search-input):focus-visible {
-				outline: none;
-				border-color: var(--color-brand) !important;
-				box-shadow: 0 0 0 3px var(--color-brand-ring);
-			}
-
-			:global(.site-search-results) {
-				position: absolute;
-				top: 100%;
-				left: 0;
-				right: 0;
-				margin-top: var(--spacing-2);
-				background: var(--color-bg);
-				border: 1px solid var(--color-border);
-				border-radius: var(--radius-lg);
-				box-shadow: var(--shadow-lg);
-				max-height: 400px;
-				overflow-y: auto;
-				z-index: 1000;
-			}
-
-			:global(.site-search-results .emdash-live-search-loading),
-			:global(.site-search-results .emdash-live-search-no-results) {
-				padding: var(--spacing-4);
-				text-align: center;
-				color: var(--color-muted);
-				font-size: var(--font-size-sm);
-			}
-
-			:global(.site-search-result) {
-				display: block;
-				padding: var(--spacing-3) var(--spacing-4);
-				text-decoration: none;
-				color: var(--color-text);
-				border-bottom: 1px solid var(--color-border-subtle);
-				transition: background var(--transition-fast);
-			}
-
-			:global(.site-search-result):last-child {
-				border-bottom: none;
-			}
-
-			:global(.site-search-result):hover,
-			:global(.site-search-result):focus,
-			:global(.site-search-result.focused) {
-				background: var(--color-surface);
-				outline: none;
-			}
-
-			:global(.site-search-result .emdash-live-search-result-title) {
-				display: block;
-				font-weight: 500;
-				font-size: var(--font-size-sm);
-			}
-
-			:global(.site-search-result .emdash-live-search-result-collection) {
-				display: block;
-				font-size: var(--font-size-xs);
-				color: var(--color-muted);
-				text-transform: uppercase;
-				letter-spacing: var(--tracking-wide);
-				margin-top: 2px;
-			}
-
-			:global(.site-search-result .emdash-live-search-result-snippet) {
-				display: block;
-				font-size: var(--font-size-sm);
-				color: var(--color-muted);
-				margin-top: var(--spacing-1);
-				line-height: var(--leading-snug);
-			}
-
-			:global(.site-search-result .emdash-live-search-result-snippet mark) {
-				font-weight: 600;
-				color: var(--color-text);
-			}
-
-			main {
-				min-height: calc(100vh - var(--nav-height) - 300px);
-			}
-
-			/* Layout-safe Ad Wrappers */
-			.ad-wrapper-top,
-			.ad-wrapper-bottom {
-				max-width: var(--wide-width);
-				margin: 1rem auto;
-				padding: 0 var(--spacing-6);
-				overflow: hidden;
-			}
-
-			/* 📬 Market Briefing Newsletter Card */
-			.newsletter-section {
-				max-width: var(--wide-width);
-				margin: 3rem auto;
-				padding: 0 var(--spacing-6);
-			}
-
-			.newsletter-card {
-				background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-				border: 1px solid rgba(255, 255, 255, 0.1);
-				border-radius: var(--radius-lg);
-				padding: var(--spacing-8);
-				display: grid;
-				grid-template-columns: 1.5fr 1fr;
-				gap: var(--spacing-8);
-				align-items: center;
-				box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
-			}
-
-			.newsletter-pill {
-				display: inline-block;
-				background: rgba(2, 132, 199, 0.2);
-				color: #38bdf8;
-				border: 1px solid rgba(56, 189, 248, 0.3);
-				border-radius: 9999px;
-				padding: 0.25rem 0.75rem;
-				font-size: 0.75rem;
-				font-weight: 700;
-				letter-spacing: 0.05em;
-				margin-bottom: 0.75rem;
-			}
-
-			.newsletter-title {
-				font-size: var(--font-size-xl);
-				font-weight: 700;
-				color: #f8fafc;
-				line-height: 1.25;
-				margin-bottom: 0.5rem;
-			}
-
-			.newsletter-desc {
-				font-size: var(--font-size-sm);
-				color: #94a3b8;
-				line-height: 1.5;
-			}
-
-			.newsletter-form {
-				display: flex;
-				flex-direction: column;
-				gap: 0.75rem;
-			}
-
-			.newsletter-input {
-				width: 100%;
-				padding: 0.75rem 1rem;
-				border-radius: var(--radius);
-				border: 1px solid rgba(255, 255, 255, 0.15);
-				background: rgba(15, 23, 42, 0.6);
-				color: #fff;
-				font-size: var(--font-size-sm);
-				outline: none;
-			}
-
-			.newsletter-input:focus {
-				border-color: #38bdf8;
-			}
-
-			.newsletter-btn {
-				width: 100%;
-				padding: 0.75rem;
-				background: #0284c7;
-				color: #fff;
-				font-weight: 700;
-				font-size: var(--font-size-sm);
-				border: none;
-				border-radius: var(--radius);
-				cursor: pointer;
-				transition: background 0.2s;
-			}
-
-			.newsletter-btn:hover {
-				background: #0369a1;
-			}
-
-			/* ⚖️ Financial Disclaimer */
-			.financial-disclaimer-section {
-				background: color-mix(in srgb, var(--color-bg-subtle) 50%, var(--color-bg));
-				border-top: 1px solid var(--color-border-subtle);
-				border-bottom: 1px solid var(--color-border-subtle);
-				padding: var(--spacing-8) var(--spacing-6);
-			}
-
-			.disclaimer-inner {
-				max-width: var(--wide-width);
-				margin: 0 auto;
-			}
-
-			.disclaimer-badge {
-				display: inline-flex;
-				align-items: center;
-				gap: 0.5rem;
-				font-size: var(--font-size-xs);
-				font-weight: 700;
-				letter-spacing: var(--tracking-wider);
-				color: #eab308;
-				margin-bottom: var(--spacing-3);
-				text-transform: uppercase;
-			}
-
-			.disclaimer-text {
-				font-size: 0.75rem;
-				line-height: 1.6;
-				color: var(--color-muted);
-				margin-bottom: 0.5rem;
-			}
-
-			.disclaimer-text:last-child {
-				margin-bottom: 0;
-			}
-
-			.disclaimer-text strong {
-				color: var(--color-text-secondary);
-			}
-
-			/* Footer */
-			.site-footer {
-				background: var(--color-bg-subtle);
-				border-top: 1px solid var(--color-border-subtle);
-			}
-
-			.footer-inner {
-				max-width: var(--wide-width);
-				margin: 0 auto;
-				padding: var(--spacing-16) var(--spacing-6) var(--spacing-8);
-			}
-
-			.footer-grid {
-				display: grid;
-				grid-template-columns: 2fr 1fr 1fr 1fr;
-				gap: var(--spacing-12);
-				margin-bottom: var(--spacing-12);
-			}
-
-			.footer-brand {
-				max-width: 280px;
-			}
-
-			.footer-logo {
-				font-size: var(--font-size-lg);
-				font-weight: 600;
-				color: var(--color-text);
-				text-decoration: none;
-				letter-spacing: var(--tracking-snug);
-			}
-
-			.footer-logo-img {
-				height: 24px;
-				width: auto;
-			}
-
-			.footer-tagline {
-				margin-top: var(--spacing-3);
-				font-size: var(--font-size-sm);
-				color: var(--color-muted);
-				line-height: var(--leading-relaxed);
-			}
-
-			.footer-nav {
-				min-width: 0;
-			}
-
-			.footer-heading {
-				font-size: var(--font-size-xs);
-				font-weight: 500;
-				text-transform: uppercase;
-				letter-spacing: var(--tracking-wider);
-				color: var(--color-muted);
-				margin-bottom: var(--spacing-4);
-			}
-
-			.footer-links {
-				list-style: none;
-			}
-
-			.footer-links li {
-				margin-bottom: var(--spacing-2);
-			}
-
-			.footer-links a {
-				color: var(--color-text-secondary);
-				text-decoration: none;
-				font-size: var(--font-size-sm);
-				transition: color var(--transition-fast);
-			}
-
-			.footer-links a:hover {
-				color: var(--color-text);
-			}
-
-			.footer-widgets-section :global(.widget-area) {
-				display: block;
-			}
-
-			.footer-widgets-section :global(.widget) {
-				color: var(--color-text-secondary);
-			}
-
-			.footer-widgets-section :global(.widget__title) {
-				font-size: var(--font-size-xs);
-				font-weight: 500;
-				text-transform: uppercase;
-				letter-spacing: var(--tracking-wider);
-				color: var(--color-muted);
-				margin-bottom: var(--spacing-4);
-			}
-
-			.footer-widgets-section :global(.widget__content) {
-				color: var(--color-text-secondary);
-				font-size: var(--font-size-sm);
-				line-height: var(--leading-relaxed);
-			}
-
-			.footer-bottom {
-				display: flex;
-				justify-content: space-between;
-				align-items: center;
-				padding-top: var(--spacing-6);
-				border-top: 1px solid var(--color-border);
-			}
-
-			.footer-copyright {
-				font-size: var(--font-size-sm);
-				color: var(--color-muted);
-			}
-
-			.footer-copyright a {
-				color: var(--color-text-secondary);
-			}
-
-			/* Theme switcher */
-			.theme-switcher {
-				display: flex;
-				gap: var(--spacing-1);
-				padding: var(--spacing-1);
-				background: var(--color-surface);
-				border-radius: var(--radius);
-			}
-
-			.theme-btn {
-				display: flex;
-				align-items: center;
-				justify-content: center;
-				width: 32px;
-				height: 28px;
-				background: transparent;
-				border: none;
-				color: var(--color-muted);
-				border-radius: var(--radius);
-				cursor: pointer;
-				transition: all var(--transition-fast);
-			}
-
-			.theme-btn:hover {
-				color: var(--color-text-secondary);
-			}
-
-			.theme-btn.active {
-				background: var(--color-bg);
-				color: var(--color-text);
-				box-shadow: var(--shadow-sm);
-			}
-
-			.theme-btn svg {
-				width: 16px;
-				height: 16px;
-			}
-
-			@media (max-width: 900px) {
-				.footer-grid {
-					grid-template-columns: 1fr 1fr;
-					gap: var(--spacing-8);
-				}
-
-				.footer-brand {
-					grid-column: span 2;
-					max-width: none;
-				}
-			}
-
-			/* 📱 MOBILE RESPONSIVE FIXES */
-			@media (max-width: 768px) {
-				.newsletter-card {
-					grid-template-columns: 1fr;
-					padding: var(--spacing-6);
-					gap: var(--spacing-6);
-				}
-			}
-
-			@media (max-width: 640px) {
-				.site-header {
-					position: sticky;
-					top: 0;
-				}
-
-				.nav {
-					display: grid;
-					grid-template-columns: minmax(0, 1fr) auto;
-					align-items: center;
-					height: auto;
-					column-gap: var(--spacing-3);
-					row-gap: var(--spacing-2);
-					padding: var(--spacing-3) var(--spacing-4);
-				}
-
-				.site-title {
-					grid-column: 1;
-					grid-row: 1;
-					font-size: var(--font-size-base);
-					min-width: 0;
-				}
-
-				.nav-right {
-					grid-column: 1 / -1;
-					grid-row: 2;
-					display: flex;
-					flex-direction: column;
-					gap: var(--spacing-2);
-					width: 100%;
-				}
-
-				.site-search {
-					width: 100%;
-					max-width: none;
-				}
-
-				:global(.site-search-input) {
-					width: 100% !important;
-					padding: var(--spacing-2) var(--spacing-3) !important;
-					font-size: var(--font-size-sm) !important;
-				}
-
-				.nav-links {
-					display: flex !important;
-					flex-direction: row !important;
-					flex-wrap: nowrap !important;
-					overflow-x: auto !important;
-					-webkit-overflow-scrolling: touch;
-					scrollbar-width: none;
-					gap: var(--spacing-2) !important;
-					padding: var(--spacing-1) 0;
-					width: 100%;
-				}
-
-				.nav-links::-webkit-scrollbar {
-					display: none;
-				}
-
-				.nav-links a {
-					white-space: nowrap !important;
-					padding: 0.35rem 0.75rem !important;
-					background: var(--color-surface, rgba(255,255,255,0.06));
-					border: 1px solid var(--color-border-subtle);
-					border-radius: 9999px;
-					font-size: var(--font-size-xs) !important;
-					flex-shrink: 0;
-				}
-
-				.nav-admin {
-					grid-column: 2;
-					grid-row: 1;
-					justify-self: end;
-					font-size: var(--font-size-xs);
-					margin-inline-start: 0;
-					white-space: nowrap;
-				}
-
-				.footer-grid {
-					grid-template-columns: 1fr;
-				}
-
-				.footer-brand {
-					grid-column: span 1;
-				}
-
-				.footer-bottom {
-					flex-direction: column;
-					gap: var(--spacing-4);
-					text-align: center;
-				}
-
-				.footer-controls {
-					flex-wrap: wrap;
-					justify-content: center;
-				}
-			}
-		</style>
+			})();
+		
+			const menuBtn = document.getElementById('mobileMenuBtn');
+			const drawer = document.getElementById('mobileDrawer');
+			if (menuBtn && drawer) {
+				menuBtn.setAttribute('aria-expanded', 'false');
+				menuBtn.addEventListener('click', () => {
+					const open = drawer.classList.toggle('open');
+					menuBtn.setAttribute('aria-expanded', String(open));
+				});
+			}
+		</script>
 		<EmDashBodyEnd page={pageCtx} />
 	</body>
 </html>
