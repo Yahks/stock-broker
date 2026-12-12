@@ -72,22 +72,12 @@ for (const post of posts) {
 }
 
 function getCategoryPosts(categoryLabel, limit = POSTS_LIMIT) {
-	// Match by normalized label -> slug (emoji/symbols stripped)
 	const target = categoryLabel
 		.toLowerCase()
 		.replace(/[^a-z0-9]+/g, "-")
 		.replace(/^-+|-+$/g, "");
 
-	// Find the category whose slug best matches
-	let matched = null;
-	for (const [slugKey] of postsByCategorySlug) {
-		if (slugKey === target || slugKey.includes(target)) {
-			matched = slugKey;
-			break;
-		}
-	}
-
-	const raw = matched ? postsByCategorySlug.get(matched) : [];
+	const raw = postsByCategorySlug.get(target) ?? [];
 	return raw
 		.sort(
 			(a, b) =>
@@ -592,30 +582,12 @@ const uniqueCategories = new Set(
 	}
 
 	.bg-surface {
-		background-color: #0b192c;
+		background-color: #0B192C;
 	}
 
-	.text-accent {
-		color: var(--qe-accent);
-	}
-	.text-positive {
-		color: var(--qe-positive);
-	}
-	.text-negative {
-		color: var(--qe-negative);
-	}
-	.text-primary {
-		color: var(--qe-text-primary);
-	}
-	.text-muted {
-		color: var(--qe-text-muted);
-	}
-	.font-bold {
-		font-weight: 700;
-	}
-	.mt-2 {
-		margin-top: 0.75rem;
-	}
+	.text-accent { color: var(--qe-accent); }
+	.text-positive { color: var(--qe-positive); }
+	.text-negative { color: var(--qe-negative); }
 
 	.empty-state {
 		text-align: center;
@@ -735,7 +707,57 @@ const uniqueCategories = new Set(
 		height: 100%;
 	}
 
-	/* SECTIONS */
+	/* Floating Live Signal */
+
+
+	.signal-header {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		margin-bottom: 8px;
+		font-weight: 700;
+		text-transform: uppercase;
+		font-size: 10px;
+		letter-spacing: 0.05em;
+	}
+
+	.pulse-dot {
+		width: 7px;
+		height: 7px;
+		background: var(--qe-positive);
+		border-radius: 50%;
+		box-shadow: 0 0 8px var(--qe-positive);
+	}
+
+	.signal-row {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		margin-bottom: 3px;
+	}
+
+	.s-label { color: var(--qe-text-muted); }
+	.s-val { font-family: monospace; font-weight: 600; color: #ffffff; }
+
+	.signal-badge {
+		padding: 1px 6px;
+		border-radius: 3px;
+		font-weight: 700;
+		font-size: 10px;
+	}
+	.signal-badge.buy {
+		background: rgba(22, 163, 106, 0.15);
+		color: var(--qe-positive);
+		border: 1px solid var(--qe-positive);
+	}
+
+	.signal-divider {
+		height: 1px;
+		background: rgba(255, 255, 255, 0.08);
+		margin: 5px 0;
+	}
+
+	/* RESEARCH GRID */
 	.section-block {
 		padding: 64px 0;
 	}
@@ -814,7 +836,7 @@ const uniqueCategories = new Set(
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		background: linear-gradient(135deg, #10223a, #1688f8);
+		background: linear-gradient(135deg, #10223A, #1688F8);
 	}
 
 	.thumb-icon {
@@ -901,9 +923,14 @@ const uniqueCategories = new Set(
 		margin-bottom: 12px;
 	}
 
-	.badge-mixed {
-		background: rgba(22, 136, 248, 0.12);
-		color: var(--qe-accent);
+	.badge-stopped {
+		background: rgba(229, 72, 77, 0.15);
+		color: var(--qe-negative);
+	}
+
+	.badge-profitable {
+		background: rgba(22, 163, 106, 0.15);
+		color: var(--qe-positive);
 	}
 
 	.autopsy-title {
@@ -931,7 +958,7 @@ const uniqueCategories = new Set(
 
 	/* METHODOLOGY */
 	.methodology-card {
-		background: linear-gradient(135deg, #10223a, #0a1c33);
+		background: linear-gradient(135deg, #10223A, #0A1C33);
 		border-radius: 12px;
 		padding: 44px;
 		display: grid;
@@ -988,10 +1015,6 @@ const uniqueCategories = new Set(
 	.step-arrow {
 		color: var(--qe-text-muted);
 		font-size: 14px;
-	}
-
-	.news-heading {
-		margin-top: 48px;
 	}
 
 	/* NEWSLETTER */
