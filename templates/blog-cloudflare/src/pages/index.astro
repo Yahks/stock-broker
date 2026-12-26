@@ -1,154 +1,106 @@
 ---
-import {
-	getEmDashCollection,
-	getTermsForEntries,
-	getSiteSettings,
-} from "emdash";
+import { getEmDashCollection, getSiteSettings } from "emdash";
 import { Image } from "emdash/ui";
 import Base from "../layouts/Base.astro";
-import { getReadingTime } from "../utils/reading-time";
 import { resolveBlogSiteIdentity } from "../utils/site-identity";
 
-// Query latest articles or products from D1
-const [
-	{ entries: posts },
-	settings
-] = await Promise.all([
-	getEmDashCollection("posts", { orderBy: { published_at: "desc" }, limit: 6 }).catch(() => ({ entries: [] })),
+// Query live posts from D1 (fallback to mockups if empty)
+const [{ entries: posts }, settings] = await Promise.all([
+	getEmDashCollection("posts", { orderBy: { published_at: "desc" }, limit: 8 }).catch(() => ({ entries: [] })),
 	getSiteSettings(),
 ]);
 
 const { siteTitle, siteTagline } = resolveBlogSiteIdentity(settings);
-
-// Dynamic reviews or built-in top e-commerce comparison reviews
-const defaultProductReviews = [
-	{
-		id: "s25-ultra-review",
-		title: "Samsung Galaxy S25 Ultra Full Review: Is 200MP Camera Worth It?",
-		summary: "Comprehensive battery, camera, and display benchmark tests. How it holds up against the iPhone 16 Pro Max.",
-		category: "Smartphones",
-		rating: "9.5",
-		badge: "Editor's Choice",
-		bestPrice: "$1,199",
-		amazonUrl: "https://amazon.com",
-		jumiaUrl: "https://jumia.com",
-		date: "2026",
-		readTime: "7 min read",
-		icon: "📱"
-	},
-	{
-		id: "nike-dunk-authenticity-guide",
-		title: "Nike Dunk Low Original vs. Fake Guide: 7 Ways to Spot Counterfeits",
-		summary: "Examining stitch density, UV box tags, insole barcodes, and leather grain to avoid buying fake sneakers online.",
-		category: "Authenticity Guide",
-		rating: "Authenticity: 100%",
-		badge: "Buyer Protection",
-		bestPrice: "$115",
-		amazonUrl: "https://amazon.com",
-		jumiaUrl: "https://jumia.com",
-		date: "2026",
-		readTime: "5 min read",
-		icon: "👟"
-	},
-	{
-		id: "macbook-air-m3-review",
-		title: "Apple MacBook Air M3 (15-Inch): The Best Laptop for Work & Students",
-		summary: "Fanless design, 18-hour real-world battery life, and benchmarks across productivity apps.",
-		category: "Laptops",
-		rating: "9.3",
-		badge: "Best Value",
-		bestPrice: "$1,099",
-		amazonUrl: "https://amazon.com",
-		jumiaUrl: "https://jumia.com",
-		date: "2026",
-		readTime: "6 min read",
-		icon: "💻"
-	},
-	{
-		id: "sony-xm5-vs-bose-qc",
-		title: "Sony WH-1000XM5 vs. Bose QC Ultra: Noise Cancellation Faceoff",
-		summary: "Flight cabin sound tests, microphone clarity in traffic, and long-term ear-cushion comfort.",
-		category: "Audio",
-		rating: "9.1",
-		badge: "Top Audio",
-		bestPrice: "$328",
-		amazonUrl: "https://amazon.com",
-		jumiaUrl: "https://jumia.com",
-		date: "2026",
-		readTime: "6 min read",
-		icon: "🎧"
-	}
-];
 ---
 
-<Base title="ReviewArena — Product Reviews, Specs Comparison & Best Prices" description="Compare tech, fashion, shoes, and appliances with verified authenticity checklists and live store prices.">
-	<div class="portal-wrapper">
+<Base title={`${siteTitle || "PhoneArena"} — Phone Reviews, Tech News, Best Deals & Buying Guides`} description={siteTagline}>
+	<div class="pa-page">
 
 		<!-- ========================================================= -->
-		<!-- 1. HERO SHOWDOWN: PHONEARENA STYLE FEATURED REVIEW         -->
+		<!-- 1. HERO LEAD STORY + SUB-STORIES (Screenshots 4 & 13)     -->
 		<!-- ========================================================= -->
-		<section class="hero-showdown-section">
+		<section class="pa-section hero-lead-section">
 			<div class="container">
-				<div class="showdown-card">
-					<div class="showdown-content">
-						<div class="badge-row">
-							<span class="badge-editors-choice">🏆 EDITOR'S CHOICE 2026</span>
-							<span class="badge-dept">FLAGSHIP COMPARISON</span>
-						</div>
-
-						<h1 class="showdown-title">
-							Samsung Galaxy S25 Ultra vs. iPhone 16 Pro Max
+				<div class="lead-hero-banner">
+					<div class="hero-image-wrap">
+						<img src="https://images.unsplash.com/photo-1592899677977-9c10ca588bbd?w=1000&auto=format&fit=crop&q=80" alt="Flagship phones" class="hero-cover-img" />
+					</div>
+					<div class="hero-text-card">
+						<span class="badge badge-editorial">EDITORIALS</span>
+						<h1 class="hero-main-title">
+							<a href="/category/news">The iPhone is about to bring this controversial design trend back from the dead</a>
 						</h1>
+						<div class="author-line">
+							<span>By <strong>Johanna Romero</strong></span>
+							<span class="meta-sep">•</span>
+							<span>2h ago</span>
+						</div>
+					</div>
+				</div>
 
-						<p class="showdown-desc">
-							We tested both flagships for 30 days across battery drain, zoom cameras, display brightness under sunlight, and thermal throttling. Here is the definitive verdict.
-						</p>
+				<!-- 3 Sub-Hero Lead Cards Below -->
+				<div class="sub-hero-grid">
+					<article class="sub-card">
+						<img src="https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=600&auto=format&fit=crop&q=80" alt="Pixel phones" class="sub-img" />
+						<div class="sub-info">
+							<h3 class="sub-title"><a href="/category/news">From Pixel 1 to Pixel 10: Google just showed what's inside its phones</a></h3>
+							<div class="sub-meta"><span class="badge badge-news">NEWS</span> • Aman Kumar</div>
+						</div>
+					</article>
 
-						<!-- Multi-Store Price Comparison Box -->
-						<div class="live-price-box">
-							<div class="price-header">
-								<span class="p-title">BEST PRICES AVAILABLE:</span>
-								<span class="p-rating">Overall Score: <strong>9.4 / 10</strong></span>
-							</div>
-							<div class="price-stores">
-								<a href="https://amazon.com" target="_blank" rel="noopener noreferrer" class="store-btn amazon">
-									<span>Buy on <strong>Amazon</strong></span>
-									<span class="price-tag">$1,199.00</span>
-								</a>
-								<a href="https://jumia.com" target="_blank" rel="noopener noreferrer" class="store-btn jumia">
-									<span>Buy on <strong>Jumia</strong></span>
-									<span class="price-tag">Check Jumia Deal</span>
-								</a>
-							</div>
+					<article class="sub-card">
+						<img src="https://images.unsplash.com/photo-1580910051074-3eb694886505?w=600&auto=format&fit=crop&q=80" alt="Foldable phones" class="sub-img" />
+						<div class="sub-info">
+							<h3 class="sub-title"><a href="/category/news">The Galaxy Z Fold 8 and iPhone Duo's biggest rival is finally here</a></h3>
+							<div class="sub-meta"><span class="badge badge-editorial">EDITORIALS</span> • Sebastian Pier</div>
+						</div>
+					</article>
+
+					<article class="sub-card">
+						<img src="https://images.unsplash.com/photo-1509741102003-ca64bfe5f099?w=600&auto=format&fit=crop&q=80" alt="Smartwatch" class="sub-img" />
+						<div class="sub-info">
+							<h3 class="sub-title"><a href="/category/news">Samsung Galaxy Watch Ultra 2 owners say the November update fixed everything</a></h3>
+							<div class="sub-meta"><span class="badge badge-news">NEWS</span> • Alan Friedman</div>
+						</div>
+					</article>
+				</div>
+			</div>
+		</section>
+
+		<!-- ========================================================= -->
+		<!-- 2. LATEST VERSUS REVIEWS (Screenshot 7 & 8)               -->
+		<!-- ========================================================= -->
+		<section class="pa-section versus-section" id="versus">
+			<div class="container">
+				<div class="pa-section-header">
+					<h2 class="pa-section-title">Latest Versus Reviews</h2>
+					<a href="/category/reviews" class="pa-more-btn">More Reviews ›</a>
+				</div>
+
+				<div class="versus-grid">
+					<!-- Versus Card 1 -->
+					<div class="versus-card">
+						<div class="vs-photo-row">
+							<div class="phone-item"><img src="https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?w=400&auto=format&fit=crop&q=80" alt="Phone A" /></div>
+							<span class="vs-badge">VS</span>
+							<div class="phone-item"><img src="https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=400&auto=format&fit=crop&q=80" alt="Phone B" /></div>
+						</div>
+						<div class="vs-details">
+							<h3 class="vs-title"><a href="/category/reviews">iPhone 18 vs iPhone 18 Pro: Expected differences & specs duel</a></h3>
+							<div class="vs-meta"><span class="badge badge-reviews">REVIEWS</span> • Victor Hristov</div>
 						</div>
 					</div>
 
-					<!-- Visual Specs Comparison Meter -->
-					<div class="showdown-visual">
-						<div class="spec-duel-box">
-							<div class="duel-column winner">
-								<div class="duel-badge">🏆 WINNER</div>
-								<div class="duel-icon">📱</div>
-								<h3>Galaxy S25 Ultra</h3>
-								<div class="duel-score">9.4<span>/10</span></div>
-								<ul class="duel-highlights">
-									<li>✓ 200MP 5x Optical Zoom</li>
-									<li>✓ S-Pen Built-in</li>
-									<li>✓ Anti-Reflective Display</li>
-								</ul>
-							</div>
-							<div class="duel-divider">VS</div>
-							<div class="duel-column">
-								<div class="duel-badge runner-up">RUNNER UP</div>
-								<div class="duel-icon">🍏</div>
-								<h3>iPhone 16 Pro Max</h3>
-								<div class="duel-score">9.2<span>/10</span></div>
-								<ul class="duel-highlights">
-									<li>✓ A18 Pro Gaming Power</li>
-									<li>✓ 4K 120fps Video Capture</li>
-									<li>✓ Titanium Chassis</li>
-								</ul>
-							</div>
+					<!-- Versus Card 2 -->
+					<div class="versus-card">
+						<div class="vs-photo-row">
+							<div class="phone-item"><img src="https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=400&auto=format&fit=crop&q=80" alt="Moto Signature" /></div>
+							<span class="vs-badge">VS</span>
+							<div class="phone-item"><img src="https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=400&auto=format&fit=crop&q=80" alt="Pixel 11 Pro" /></div>
+						</div>
+						<div class="vs-details">
+							<h3 class="vs-title"><a href="/category/reviews">Motorola Signature vs Google Pixel 11 Pro XL: Beastly flagship showdown</a></h3>
+							<div class="vs-meta"><span class="badge badge-reviews">REVIEWS</span> • Peter Kostadinov</div>
 						</div>
 					</div>
 				</div>
@@ -156,226 +108,241 @@ const defaultProductReviews = [
 		</section>
 
 		<!-- ========================================================= -->
-		<!-- 2. POPULAR SIDE-BY-SIDE COMPARISONS (PHONEARENA MATRIX)   -->
+		<!-- 3. LATEST VIDEOS (AFFILIATE & PROMOTIONS - Screenshot 2)  -->
 		<!-- ========================================================= -->
-		<section class="section-block" id="compare">
+		<section class="pa-section videos-section" id="videos">
 			<div class="container">
-				<div class="section-header">
-					<div>
-						<span class="section-tag">Direct Matchups</span>
-						<h2 class="section-title">Head-to-Head Product Comparisons</h2>
-						<p class="section-subtitle">Side-by-side spec breakdowns, benchmark scores, and value analysis.</p>
-					</div>
-					<a href="/category/comparisons" class="section-link">All 140+ Comparisons →</a>
+				<div class="pa-section-header">
+					<h2 class="pa-section-title">Latest Videos</h2>
+					<span class="pa-section-subtitle">Unboxings, camera tests, and promotion reels</span>
 				</div>
 
-				<div class="compare-grid">
-					<!-- Compare 1 -->
-					<div class="compare-card">
-						<div class="compare-items-row">
-							<div class="item">
-								<span class="item-icon">📱</span>
-								<strong>iPhone 16 Pro</strong>
-								<span class="item-spec">6.3" 120Hz • A18 Pro</span>
-							</div>
-							<div class="vs-circle">VS</div>
-							<div class="item">
-								<span class="item-icon">📱</span>
-								<strong>Galaxy S25</strong>
-								<span class="item-spec">6.2" 120Hz • SD 8 Elite</span>
-							</div>
+				<div class="videos-portrait-grid">
+					<!-- Video 1 -->
+					<div class="video-card">
+						<div class="video-thumb">
+							<img src="https://images.unsplash.com/photo-1580910051074-3eb694886505?w=500&auto=format&fit=crop&q=80" alt="Video" />
+							<div class="play-btn">▶</div>
 						</div>
-						<div class="compare-footer">
-							<span class="verdict-tag">Winner: Galaxy S25 (Value)</span>
-							<a href="/category/smartphones" class="compare-btn">Compare Specs →</a>
-						</div>
+						<h4 class="video-title">Xiaomi 18 Pro vs iPhone 18 Pro: Camera comparison</h4>
 					</div>
 
-					<!-- Compare 2 -->
-					<div class="compare-card">
-						<div class="compare-items-row">
-							<div class="item">
-								<span class="item-icon">👟</span>
-								<strong>Nike Dunk Low</strong>
-								<span class="item-spec">Leather • Retro Low-top</span>
-							</div>
-							<div class="vs-circle">VS</div>
-							<div class="item">
-								<span class="item-icon">👟</span>
-								<strong>Air Jordan 1 Low</strong>
-								<span class="item-spec">Air Sole • Padded Tongue</span>
-							</div>
+					<!-- Video 2 -->
+					<div class="video-card">
+						<div class="video-thumb">
+							<img src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500&auto=format&fit=crop&q=80" alt="Video" />
+							<div class="play-btn">▶</div>
 						</div>
-						<div class="compare-footer">
-							<span class="verdict-tag">Winner: Air Jordan (Comfort)</span>
-							<a href="/category/mens-fashion" class="compare-btn">Compare Specs →</a>
-						</div>
+						<h4 class="video-title">Vivo X500 Unboxing & First Hands-On</h4>
 					</div>
 
-					<!-- Compare 3 -->
-					<div class="compare-card">
-						<div class="compare-items-row">
-							<div class="item">
-								<span class="item-icon">💻</span>
-								<strong>MacBook Air M3</strong>
-								<span class="item-spec">18h Battery • Fanless</span>
-							</div>
-							<div class="vs-circle">VS</div>
-							<div class="item">
-								<span class="item-icon">💻</span>
-								<strong>Dell XPS 13</strong>
-								<span class="item-spec">OLED Touch • Core Ultra</span>
-							</div>
+					<!-- Video 3 -->
+					<div class="video-card">
+						<div class="video-thumb">
+							<img src="https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?w=500&auto=format&fit=crop&q=80" alt="Video" />
+							<div class="play-btn">▶</div>
 						</div>
-						<div class="compare-footer">
-							<span class="verdict-tag">Winner: MacBook (Battery)</span>
-							<a href="/category/laptops" class="compare-btn">Compare Specs →</a>
+						<h4 class="video-title">Apple iPhone Duo Concept Unboxing</h4>
+					</div>
+
+					<!-- Video 4 -->
+					<div class="video-card">
+						<div class="video-thumb">
+							<img src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=500&auto=format&fit=crop&q=80" alt="Video" />
+							<div class="play-btn">▶</div>
 						</div>
+						<h4 class="video-title">Coros Pace 4 Pro GPS Battery Stress Test</h4>
+					</div>
+
+					<!-- Video 5 -->
+					<div class="video-card">
+						<div class="video-thumb">
+							<img src="https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=500&auto=format&fit=crop&q=80" alt="Video" />
+							<div class="play-btn">▶</div>
+						</div>
+						<h4 class="video-title">Vivo X500 Pro Max 200W Charging Speed</h4>
+					</div>
+
+					<!-- Video 6 -->
+					<div class="video-card">
+						<div class="video-thumb">
+							<img src="https://images.unsplash.com/photo-1509741102003-ca64bfe5f099?w=500&auto=format&fit=crop&q=80" alt="Video" />
+							<div class="play-btn">▶</div>
+							<span class="video-duration">60 min</span>
+						</div>
+						<h4 class="video-title">Apple Watch Ultra vs Series 12 Full Charge Times</h4>
 					</div>
 				</div>
 			</div>
 		</section>
 
 		<!-- ========================================================= -->
-		<!-- 3. 🛡️ ORIGINAL VS. FAKE AUTHENTICITY RADAR                 -->
+		<!-- 4. "WHY YOU CAN TRUST US" (Screenshot 3)                  -->
 		<!-- ========================================================= -->
-		<section class="section-block bg-surface" id="authenticity">
+		<section class="pa-section trust-section">
 			<div class="container">
-				<div class="authenticity-banner">
-					<div class="auth-info">
-						<span class="auth-pill">BUYER PROTECTION & FRAUD PREVENTION</span>
-						<h2 class="auth-title">How to Spot Original vs. Counterfeit Products</h2>
-						<p class="auth-desc">
-							Millions of fake designer shoes, smartphones, cosmetics, and watches are sold online every month on third-party marketplaces. Our testing lab buys and dissects fakes so you don't get scammed.
-						</p>
-
-						<div class="auth-checkpoints">
-							<div class="checkpoint-item">
-								<span class="cp-icon">🔍</span>
-								<div>
-									<strong>Barcode & Serial Verification</strong>
-									<p>Check IMEI numbers and brand UPC databases before unboxing.</p>
-								</div>
+				<div class="trust-banner">
+					<div class="trust-left">
+						<h2 class="trust-title">Why you can trust PhoneArena</h2>
+						<div class="trust-stats">
+							<div class="t-stat">
+								<div class="t-num">25+</div>
+								<div class="t-lbl">Years of Experience</div>
 							</div>
-							<div class="checkpoint-item">
-								<span class="cp-icon">🧵</span>
-								<div>
-									<strong>Stitching & Material Density</strong>
-									<p>Spotting cheap synthetic glue and uneven factory stitching.</p>
-								</div>
-							</div>
-							<div class="checkpoint-item">
-								<span class="cp-icon">📦</span>
-								<div>
-									<strong>Packaging & Box Typography</strong>
-									<p>Counterfeiters often use incorrect font weights and blurry print on boxes.</p>
-								</div>
+							<div class="t-stat">
+								<div class="t-num">4278</div>
+								<div class="t-lbl">Product Reviews</div>
 							</div>
 						</div>
-					</div>
-
-					<div class="auth-card-sample">
-						<div class="auth-badge-box">
-							<div class="box-real">
-								<span class="status-real">✓ ORIGINAL</span>
-								<h4>Genuine Apple / Nike</h4>
-								<ul>
-									<li>Crisp embossed logos</li>
-									<li>Exact pantone colors</li>
-									<li>Official store warranty</li>
-								</ul>
-							</div>
-							<div class="box-fake">
-								<span class="status-fake">✗ COUNTERFEIT</span>
-								<h4>Common Replica / Clone</h4>
-								<ul>
-									<li>Chemical glue smell</li>
-									<li>Missing sub-serial codes</li>
-									<li>Non-functional chipsets</li>
-								</ul>
-							</div>
-						</div>
-					</div>
-				</div>
-			</div>
-		</section>
-
-		<!-- ========================================================= -->
-		<!-- 4. LATEST REVIEWS & BUYING GUIDES (FROM D1 OR CATALOG)    -->
-		<!-- ========================================================= -->
-		<section class="section-block" id="deals">
-			<div class="container">
-				<div class="section-header">
-					<div>
-						<span class="section-tag">Tested & Rated</span>
-						<h2 class="section-title">Latest Reviews & Best Price Deals</h2>
-						<p class="section-subtitle">Hands-on benchmarks with direct affiliate buy buttons.</p>
-					</div>
-					<div class="filter-pills">
-						<button class="f-pill active">All Departments</button>
-						<button class="f-pill">Smartphones</button>
-						<button class="f-pill">Laptops</button>
-						<button class="f-pill">Men & Shoes</button>
-						<button class="f-pill">Audio</button>
-					</div>
-				</div>
-
-				<div class="reviews-grid">
-					{defaultProductReviews.map((item) => (
-						<article class="product-review-card">
-							<div class="p-thumb-area">
-								<span class="p-icon">{item.icon}</span>
-								<span class="p-badge-tag">{item.badge}</span>
-							</div>
-
-							<div class="p-details">
-								<div class="p-meta-top">
-									<span class="p-cat">{item.category}</span>
-									<span class="p-score">⭐ {item.rating}</span>
-								</div>
-
-								<h3 class="p-title">{item.title}</h3>
-								<p class="p-summary">{item.summary}</p>
-
-								<!-- Price & Store Affiliate Buttons -->
-								<div class="p-affiliate-box">
-									<div class="p-price-row">
-										<span class="p-label">Lowest verified price:</span>
-										<span class="p-price-val">{item.bestPrice}</span>
-									</div>
-									<div class="p-btn-row">
-										<a href={item.amazonUrl} target="_blank" rel="noopener noreferrer" class="btn-store btn-amazon">
-											Amazon Deal →
-										</a>
-										<a href={item.jumiaUrl} target="_blank" rel="noopener noreferrer" class="btn-store btn-jumia">
-											Jumia Deal →
-										</a>
-									</div>
-								</div>
-							</div>
-						</article>
-					))}
-				</div>
-			</div>
-		</section>
-
-		<!-- ========================================================= -->
-		<!-- 5. NEWSLETTER / PRICE DROP ALERTS                         -->
-		<!-- ========================================================= -->
-		<section class="section-block bg-surface">
-			<div class="container">
-				<div class="newsletter-box">
-					<div class="nl-text">
-						<span class="nl-pill">NEVER OVERPAY</span>
-						<h3 class="nl-title">Get Instant Price Drop & Deal Alerts</h3>
-						<p class="nl-desc">
-							We monitor Amazon, Jumia, and brand stores 24/7. Get alerted the moment prices drop on items you want.
+						<p class="trust-desc">
+							Every product we review or recommend is thoroughly tested by our in-house experts in real-world conditions, following our strict review methodology to ensure honest, independent, and data-driven results.
 						</p>
 					</div>
-					<form class="nl-form" onsubmit="event.preventDefault(); alert('Subscribed to Deal Alerts!');">
-						<input type="email" placeholder="Enter your email address" required class="nl-input" />
-						<button type="submit" class="nl-btn">Get Deals</button>
-					</form>
+
+					<!-- Expert Reviewer Spotlight -->
+					<div class="trust-right-expert">
+						<div class="expert-avatars-row">
+							<img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80" alt="Expert" class="exp-img active" />
+							<img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=80" alt="Expert" class="exp-img" />
+							<img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&auto=format&fit=crop&q=80" alt="Expert" class="exp-img" />
+							<img src="https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?w=100&auto=format&fit=crop&q=80" alt="Expert" class="exp-img" />
+						</div>
+						<div class="expert-bio">
+							<h4 class="exp-name">Alan Friedman</h4>
+							<span class="exp-role">Senior Tech & Hardware Reviewer</span>
+							<p class="exp-p">Alan has tested mobile devices for over 15 years, specializing in display quality, battery drain cycles, and antenna performance.</p>
+						</div>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<!-- ========================================================= -->
+		<!-- 5. LATEST DEALS & "BEST PRICE UNDER $$$" (Screenshot 10)  -->
+		<!-- ========================================================= -->
+		<section class="pa-section deals-section" id="deals">
+			<div class="container">
+				<div class="pa-section-header">
+					<h2 class="pa-section-title">Latest Deals</h2>
+					<div class="deals-tabs">
+						<button class="deal-tab active">All Deals</button>
+						<button class="deal-tab">Under $100</button>
+						<button class="deal-tab">Under $300</button>
+						<button class="deal-tab">Under $500</button>
+						<button class="deal-tab">Weekend Purchases</button>
+					</div>
+				</div>
+
+				<div class="deals-feed-grid">
+					<!-- Deal 1 -->
+					<article class="deal-row-card">
+						<img src="https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?w=300&auto=format&fit=crop&q=80" alt="Tablet" class="deal-img" />
+						<div class="deal-info">
+							<h3 class="deal-title"><a href="#deals">Budget Galaxy Tab becomes a surprisingly good bargain at this Amazon price</a></h3>
+							<div class="deal-meta"><span class="badge badge-deal">DEALS</span> • Polina Kovalakova • 8h ago</div>
+						</div>
+					</article>
+
+					<!-- Deal 2 -->
+					<article class="deal-row-card">
+						<img src="https://images.unsplash.com/photo-1545454675-3531b543be5d?w=300&auto=format&fit=crop&q=80" alt="Speaker" class="deal-img" />
+						<div class="deal-info">
+							<h3 class="deal-title"><a href="#deals">JBL Xtreme 4 brings powerful outdoor sound at a much more reasonable price</a></h3>
+							<div class="deal-meta"><span class="badge badge-deal">DEALS</span> • Polina Kovalakova • 1d ago</div>
+						</div>
+					</article>
+
+					<!-- Deal 3 -->
+					<article class="deal-row-card">
+						<img src="https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=300&auto=format&fit=crop&q=80" alt="Phone" class="deal-img" />
+						<div class="deal-info">
+							<h3 class="deal-title"><a href="#deals">Google's latest mid-ranger could be the perfect Christmas holiday treat</a></h3>
+							<div class="deal-meta"><span class="badge badge-deal">DEALS</span> • Polina Kovalakova • 2d ago</div>
+						</div>
+					</article>
+
+					<!-- Deal 4 -->
+					<article class="deal-row-card">
+						<img src="https://images.unsplash.com/photo-1575311373937-040b8e1fd5b6?w=300&auto=format&fit=crop&q=80" alt="Smartband" class="deal-img" />
+						<div class="deal-info">
+							<h3 class="deal-title"><a href="#deals">Stunning new Walmart deal saves you an unprecedented $30 on Fitbit Air</a></h3>
+							<div class="deal-meta"><span class="badge badge-deal">DEALS</span> • Adrian Diaconescu • 3d ago</div>
+						</div>
+					</article>
+
+					<!-- Deal 5 -->
+					<article class="deal-row-card">
+						<img src="https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?w=300&auto=format&fit=crop&q=80" alt="iPad" class="deal-img" />
+						<div class="deal-info">
+							<h3 class="deal-title"><a href="#deals">You can once again grab the iPad Air M4 at its Cyber Monday lowest price</a></h3>
+							<div class="deal-meta"><span class="badge badge-deal">DEALS</span> • Polina Kovalakova • 3d ago</div>
+						</div>
+					</article>
+
+					<!-- Deal 6 -->
+					<article class="deal-row-card">
+						<img src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=300&auto=format&fit=crop&q=80" alt="Smartwatch" class="deal-img" />
+						<div class="deal-info">
+							<h3 class="deal-title"><a href="#deals">Garmin Forerunner 70 is impossible to resist at this limited Amazon flash deal</a></h3>
+							<div class="deal-meta"><span class="badge badge-deal">DEALS</span> • Polina Kovalakova • 3d ago</div>
+						</div>
+					</article>
+				</div>
+			</div>
+		</section>
+
+		<!-- ========================================================= -->
+		<!-- 6. "THINGS YOUR HOUSE / OFFICE IS MISSING" (Screenshot 5) -->
+		<!-- ========================================================= -->
+		<section class="pa-section household-section">
+			<div class="container">
+				<div class="pa-section-header">
+					<h2 class="pa-section-title">Things Your House & Office Is Missing</h2>
+					<p class="pa-section-subtitle">Top curated gadgets, ergonomics, and appliances flowing into households this month</p>
+				</div>
+
+				<div class="deals-feed-grid">
+					<article class="deal-row-card">
+						<img src="https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?w=300&auto=format&fit=crop&q=80" alt="Desk Monitor" class="deal-img" />
+						<div class="deal-info">
+							<h3 class="deal-title"><a href="#deals">4K Ultrawide Monitor Setup: The single best productivity upgrade for your desk</a></h3>
+							<div class="deal-meta"><span class="badge badge-news">LIFESTYLE</span> • Desk Setup Essentials</div>
+						</div>
+					</article>
+
+					<article class="deal-row-card">
+						<img src="https://images.unsplash.com/photo-1584269600464-37b1b58a9fe7?w=300&auto=format&fit=crop&q=80" alt="Coffee Maker" class="deal-img" />
+						<div class="deal-info">
+							<h3 class="deal-title"><a href="#deals">Smart Espresso Machine: How to make cafe-grade lattes at home for under $200</a></h3>
+							<div class="deal-meta"><span class="badge badge-deal">HOUSEHOLD</span> • Kitchen Gadgets</div>
+						</div>
+					</article>
+				</div>
+			</div>
+		</section>
+
+		<!-- ========================================================= -->
+		<!-- 7. POPULAR STORIES (Vibrant Pink Gradient - Screenshot 6) -->
+		<!-- ========================================================= -->
+		<section class="popular-stories-banner">
+			<div class="container">
+				<h2 class="popular-headline">Popular Stories</h2>
+				<div class="popular-grid">
+					<article class="pop-card">
+						<img src="https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?w=500&auto=format&fit=crop&q=80" alt="Phone" />
+						<h4><a href="/category/news">iPhone owners who bought a Dbrand Grip Case are getting an automatic holiday gift</a></h4>
+						<span class="badge badge-news">NEWS</span>
+					</article>
+					<article class="pop-card">
+						<img src="https://images.unsplash.com/photo-1592899677977-9c10ca588bbd?w=500&auto=format&fit=crop&q=80" alt="Phone" />
+						<h4><a href="/category/news">Apple manufacturer leaks iPhone 20 Pro early chassis design specifications</a></h4>
+						<span class="badge badge-news">NEWS</span>
+					</article>
+					<article class="pop-card">
+						<img src="https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=500&auto=format&fit=crop&q=80" alt="Phone" />
+						<h4><a href="/category/news">Rumor says Google will do something unusual to the Pixel line as soon as next week</a></h4>
+						<span class="badge badge-news">NEWS</span>
+					</article>
 				</div>
 			</div>
 		</section>
@@ -384,579 +351,372 @@ const defaultProductReviews = [
 </Base>
 
 <style>
-	.portal-wrapper {
-		background: var(--ra-bg);
-		color: var(--ra-text-primary);
+	.pa-page {
+		background: #080b11;
+		color: #ffffff;
 		min-height: 100vh;
 	}
 
 	.container {
-		max-width: var(--ra-max-width);
+		max-width: var(--pa-max-width);
 		margin: 0 auto;
-		padding: 0 24px;
+		padding: 0 20px;
 	}
 
-	.section-block {
-		padding: 64px 0;
+	.pa-section {
+		padding: 48px 0;
 	}
 
-	.bg-surface {
-		background: #070d1e;
-	}
-
-	/* 1. HERO SHOWDOWN */
-	.hero-showdown-section {
-		padding: 48px 0 32px;
-	}
-
-	.showdown-card {
-		background: var(--ra-surface);
-		border-radius: 16px;
-		padding: 40px;
-		display: grid;
-		grid-template-columns: 55% 45%;
-		gap: 36px;
-		align-items: center;
-		box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
-		border: 1px solid var(--ra-border);
-	}
-
-	.badge-row {
-		display: flex;
-		gap: 10px;
-		margin-bottom: 16px;
-	}
-
-	.badge-editors-choice {
-		background: #ff9900;
-		color: #000;
-		font-size: 11px;
-		font-weight: 800;
-		padding: 3px 10px;
-		border-radius: 4px;
-		letter-spacing: 0.05em;
-	}
-
-	.badge-dept {
-		background: rgba(58, 134, 255, 0.15);
-		color: var(--ra-accent);
-		font-size: 11px;
-		font-weight: 700;
-		padding: 3px 10px;
-		border-radius: 4px;
-	}
-
-	.showdown-title {
-		font-size: clamp(2rem, 3.5vw, 2.75rem);
-		font-weight: 900;
-		line-height: 1.15;
-		margin: 0 0 16px;
-		letter-spacing: -0.02em;
-	}
-
-	.showdown-desc {
-		font-size: 14px;
-		line-height: 1.6;
-		color: var(--ra-text-muted);
-		margin: 0 0 24px;
-	}
-
-	.live-price-box {
-		background: #0b132b;
-		border: 1px solid var(--ra-border);
-		border-radius: 10px;
-		padding: 16px;
-	}
-
-	.price-header {
+	.pa-section-header {
 		display: flex;
 		justify-content: space-between;
-		font-size: 11px;
-		color: var(--ra-text-muted);
-		margin-bottom: 12px;
-		font-weight: 700;
-	}
-
-	.price-header strong { color: var(--ra-success); font-size: 13px; }
-
-	.price-stores {
-		display: flex;
-		gap: 12px;
-	}
-
-	.store-btn {
-		flex: 1;
-		padding: 10px 14px;
-		border-radius: 6px;
-		text-decoration: none;
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		font-size: 12px;
-		font-weight: 600;
-		transition: opacity 0.2s;
-	}
-
-	.store-btn:hover { opacity: 0.9; }
-
-	.store-btn.amazon {
-		background: #ff9900;
-		color: #111;
-	}
-
-	.store-btn.jumia {
-		background: #f68b1e;
-		color: #fff;
-	}
-
-	.price-tag { font-family: monospace; font-weight: 700; }
-
-	/* Duel Meter */
-	.spec-duel-box {
-		background: #0b132b;
-		border-radius: 12px;
-		border: 1px solid var(--ra-border);
-		padding: 24px;
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 16px;
-	}
-
-	.duel-column {
-		flex: 1;
-		text-align: center;
-	}
-
-	.duel-column.winner {
-		background: rgba(16, 185, 129, 0.08);
-		border: 1px solid rgba(16, 185, 129, 0.3);
-		border-radius: 8px;
-		padding: 16px 12px;
-	}
-
-	.duel-badge {
-		font-size: 10px;
-		font-weight: 800;
-		margin-bottom: 6px;
-	}
-
-	.duel-badge.runner-up { color: var(--ra-text-muted); }
-	.duel-column.winner .duel-badge { color: var(--ra-success); }
-
-	.duel-icon { font-size: 2.5rem; margin: 6px 0; }
-	.duel-column h3 { font-size: 14px; font-weight: 800; margin: 0 0 6px; }
-
-	.duel-score {
-		font-size: 1.8rem;
-		font-weight: 900;
-		color: var(--ra-accent);
-		margin-bottom: 12px;
-	}
-
-	.duel-score span { font-size: 12px; color: var(--ra-text-muted); font-weight: 500; }
-
-	.duel-highlights {
-		list-style: none;
-		padding: 0;
-		margin: 0;
-		text-align: left;
-		font-size: 11px;
-		color: var(--ra-text-muted);
-	}
-
-	.duel-highlights li { margin-bottom: 4px; }
-
-	.duel-divider {
-		font-weight: 900;
-		font-size: 13px;
-		color: var(--ra-text-muted);
-		background: var(--ra-surface);
-		padding: 6px;
-		border-radius: 50%;
-	}
-
-	/* 2. COMPARISONS GRID */
-	.section-header {
-		display: flex;
-		justify-content: space-between;
-		align-items: flex-end;
-		margin-bottom: 32px;
+		align-items: baseline;
+		margin-bottom: 24px;
 		flex-wrap: wrap;
 		gap: 16px;
 	}
 
-	.section-tag {
-		font-size: 11px;
+	.pa-section-title {
+		font-size: 24px;
 		font-weight: 800;
-		text-transform: uppercase;
-		color: var(--ra-accent);
-		letter-spacing: 0.08em;
-		display: block;
-		margin-bottom: 4px;
-	}
-
-	.section-title {
-		font-size: 1.85rem;
-		font-weight: 900;
-		margin: 0 0 6px;
+		color: #ffffff;
+		margin: 0;
 		letter-spacing: -0.02em;
 	}
 
-	.section-subtitle {
+	.pa-section-subtitle {
 		font-size: 13px;
-		color: var(--ra-text-muted);
+		color: var(--pa-text-muted);
 		margin: 0;
 	}
 
-	.section-link {
-		color: var(--ra-accent);
+	.pa-more-btn {
+		color: var(--pa-blue);
 		font-size: 13px;
 		font-weight: 700;
 		text-decoration: none;
 	}
 
-	.compare-grid {
+	/* Badges */
+	.badge {
+		font-size: 10px;
+		font-weight: 800;
+		padding: 2px 7px;
+		border-radius: 3px;
+		text-transform: uppercase;
+		display: inline-block;
+	}
+	.badge-news { background: #0084ff; color: #fff; }
+	.badge-editorial { background: #0084ff; color: #fff; }
+	.badge-reviews { background: #0084ff; color: #fff; }
+	.badge-deal { background: #0084ff; color: #fff; }
+
+	/* ========================================================= */
+	/* 1. HERO LEAD SECTION (Screenshots 4 & 13)                 */
+	/* ========================================================= */
+	.lead-hero-banner {
 		display: grid;
-		grid-template-columns: repeat(3, 1fr);
-		gap: 24px;
-	}
-
-	.compare-card {
-		background: var(--ra-surface);
-		border: 1px solid var(--ra-border);
+		grid-template-columns: 55% 45%;
+		background: var(--pa-surface-card);
 		border-radius: 12px;
-		padding: 24px;
-		display: flex;
-		flex-direction: column;
-		justify-content: space-between;
-		transition: transform 0.2s, border-color 0.2s;
-	}
-
-	.compare-card:hover {
-		transform: translateY(-2px);
-		border-color: var(--ra-accent);
-	}
-
-	.compare-items-row {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 12px;
+		overflow: hidden;
 		margin-bottom: 24px;
 	}
 
-	.item {
-		text-align: center;
-		flex: 1;
+	.hero-cover-img {
+		width: 100%;
+		height: 100%;
+		min-height: 340px;
+		object-fit: cover;
+		display: block;
 	}
 
-	.item-icon { font-size: 2rem; display: block; margin-bottom: 6px; }
-	.item strong { font-size: 13px; display: block; margin-bottom: 4px; }
-	.item-spec { font-size: 10px; color: var(--ra-text-muted); display: block; }
+	.hero-text-card {
+		padding: 36px 40px;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+	}
 
-	.vs-circle {
-		font-size: 10px;
+	.hero-main-title {
+		font-size: clamp(1.8rem, 3vw, 2.4rem);
 		font-weight: 900;
-		color: #fff;
-		background: var(--ra-accent);
-		width: 24px;
-		height: 24px;
+		line-height: 1.2;
+		margin: 12px 0 16px;
+		letter-spacing: -0.02em;
+	}
+
+	.hero-main-title a { color: #ffffff; text-decoration: none; }
+	.hero-main-title a:hover { color: var(--pa-blue); }
+
+	.author-line { font-size: 13px; color: var(--pa-text-muted); }
+	.author-line strong { color: var(--pa-text-secondary); }
+	.meta-sep { margin: 0 6px; }
+
+	/* Sub-Hero 3 Cards */
+	.sub-hero-grid {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: 20px;
+	}
+
+	.sub-card {
+		background: var(--pa-surface-card);
+		border-radius: 8px;
+		overflow: hidden;
+		display: flex;
+		flex-direction: column;
+	}
+
+	.sub-img {
+		width: 100%;
+		height: 160px;
+		object-fit: cover;
+	}
+
+	.sub-info { padding: 16px; }
+
+	.sub-title {
+		font-size: 15px;
+		font-weight: 700;
+		line-height: 1.35;
+		margin: 0 0 10px;
+	}
+
+	.sub-title a { color: #ffffff; text-decoration: none; }
+	.sub-title a:hover { color: var(--pa-blue); }
+	.sub-meta { font-size: 11px; color: var(--pa-text-muted); }
+
+	/* ========================================================= */
+	/* 2. VERSUS REVIEWS (Screenshot 7 & 8)                      */
+	/* ========================================================= */
+	.versus-grid {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 24px;
+	}
+
+	.versus-card {
+		background: var(--pa-surface-card);
+		border-radius: 10px;
+		padding: 20px;
+	}
+
+	.vs-photo-row {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 16px;
+		margin-bottom: 16px;
+	}
+
+	.phone-item img {
+		height: 150px;
+		width: auto;
+		object-fit: contain;
+	}
+
+	.vs-badge {
+		background: #252e3d;
+		color: #ffffff;
+		font-weight: 900;
+		font-size: 12px;
+		padding: 6px 10px;
+		border-radius: 50%;
+	}
+
+	.vs-title { font-size: 16px; font-weight: 800; margin: 0 0 8px; }
+	.vs-title a { color: #ffffff; text-decoration: none; }
+	.vs-title a:hover { color: var(--pa-blue); }
+	.vs-meta { font-size: 11px; color: var(--pa-text-muted); }
+
+	/* ========================================================= */
+	/* 3. LATEST VIDEOS (Screenshot 2)                           */
+	/* ========================================================= */
+	.videos-portrait-grid {
+		display: grid;
+		grid-template-columns: repeat(6, 1fr);
+		gap: 16px;
+	}
+
+	.video-card { cursor: pointer; }
+
+	.video-thumb {
+		position: relative;
+		border-radius: 8px;
+		overflow: hidden;
+		aspect-ratio: 9 / 14;
+		margin-bottom: 8px;
+		background: #171c28;
+	}
+
+	.video-thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+	.play-btn {
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		transform: translate(-50%, -50%);
+		width: 36px;
+		height: 36px;
+		background: rgba(0, 0, 0, 0.75);
 		border-radius: 50%;
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		flex-shrink: 0;
+		color: #fff;
+		font-size: 12px;
 	}
 
-	.compare-footer {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		padding-top: 16px;
-		border-top: 1px solid var(--ra-border);
-		font-size: 11px;
-	}
-
-	.verdict-tag { color: var(--ra-success); font-weight: 700; }
-
-	.compare-btn {
-		color: var(--ra-accent);
-		text-decoration: none;
+	.video-duration {
+		position: absolute;
+		top: 8px;
+		right: 8px;
+		background: rgba(0, 0, 0, 0.8);
+		color: #fff;
+		font-size: 9px;
 		font-weight: 700;
+		padding: 2px 4px;
+		border-radius: 2px;
 	}
 
-	/* 3. ORIGINAL VS FAKE BANNER */
-	.authenticity-banner {
-		display: grid;
-		grid-template-columns: 55% 45%;
-		gap: 40px;
-		align-items: center;
+	.video-title {
+		font-size: 12px;
+		font-weight: 700;
+		line-height: 1.35;
+		color: #ffffff;
+		margin: 0;
 	}
 
-	.auth-pill {
-		font-size: 10px;
-		font-weight: 800;
-		color: #fbbf24;
-		letter-spacing: 0.08em;
-		margin-bottom: 8px;
-		display: block;
-	}
-
-	.auth-title {
-		font-size: 2rem;
-		font-weight: 900;
-		line-height: 1.2;
-		margin: 0 0 16px;
-	}
-
-	.auth-desc {
-		font-size: 13px;
-		line-height: 1.6;
-		color: var(--ra-text-muted);
-		margin-bottom: 24px;
-	}
-
-	.auth-checkpoints {
-		display: flex;
-		flex-direction: column;
-		gap: 16px;
-	}
-
-	.checkpoint-item {
-		display: flex;
-		gap: 14px;
-		align-items: flex-start;
-	}
-
-	.cp-icon { font-size: 1.3rem; }
-	.checkpoint-item strong { font-size: 13px; display: block; margin-bottom: 2px; }
-	.checkpoint-item p { font-size: 12px; color: var(--ra-text-muted); margin: 0; }
-
-	.auth-badge-box {
-		background: var(--ra-surface);
+	/* ========================================================= */
+	/* 4. "WHY YOU CAN TRUST US" (Screenshot 3)                  */
+	/* ========================================================= */
+	.trust-banner {
+		background: #10141d;
 		border-radius: 12px;
-		padding: 24px;
-		border: 1px solid var(--ra-border);
+		overflow: hidden;
+		display: grid;
+		grid-template-columns: 50% 50%;
+	}
+
+	.trust-left { padding: 44px; }
+	.trust-title { font-size: 24px; font-weight: 800; margin: 0 0 20px; }
+
+	.trust-stats { display: flex; gap: 36px; margin-bottom: 20px; }
+	.t-num { font-size: 32px; font-weight: 900; color: #ff9900; }
+	.t-lbl { font-size: 12px; color: var(--pa-text-muted); }
+	.trust-desc { font-size: 13px; color: var(--pa-text-secondary); line-height: 1.6; margin: 0; }
+
+	/* Yellow Expert Side */
+	.trust-right-expert {
+		background: linear-gradient(135deg, #e69500 0%, #ffaa00 100%);
+		color: #000;
+		padding: 44px;
 		display: flex;
 		flex-direction: column;
-		gap: 16px;
+		justify-content: center;
 	}
 
-	.box-real, .box-fake {
-		padding: 16px;
-		border-radius: 8px;
-	}
+	.expert-avatars-row { display: flex; gap: 10px; margin-bottom: 16px; }
+	.exp-img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 2px solid #fff; }
+	.exp-name { font-size: 18px; font-weight: 900; margin: 0 0 2px; }
+	.exp-role { font-size: 11px; font-weight: 700; text-transform: uppercase; color: #332200; }
+	.exp-p { font-size: 12px; line-height: 1.5; color: #221600; margin: 8px 0 0; }
 
-	.box-real {
-		background: rgba(16, 185, 129, 0.08);
-		border: 1px solid rgba(16, 185, 129, 0.3);
-	}
-
-	.box-fake {
-		background: rgba(239, 68, 68, 0.08);
-		border: 1px solid rgba(239, 68, 68, 0.3);
-	}
-
-	.status-real { font-size: 11px; font-weight: 800; color: var(--ra-success); }
-	.status-fake { font-size: 11px; font-weight: 800; color: var(--ra-danger); }
-	.auth-badge-box h4 { font-size: 14px; margin: 4px 0 8px; }
-	.auth-badge-box ul { padding-left: 18px; margin: 0; font-size: 11px; color: var(--ra-text-muted); }
-
-	/* 4. REVIEWS GRID */
-	.filter-pills {
+	/* ========================================================= */
+	/* 5. DEALS & UNDER $$$ (Screenshot 10)                      */
+	/* ========================================================= */
+	.deals-tabs {
 		display: flex;
 		gap: 8px;
-		overflow-x: auto;
+		flex-wrap: wrap;
 	}
 
-	.f-pill {
-		background: var(--ra-surface);
-		border: 1px solid var(--ra-border);
-		color: var(--ra-text-muted);
-		padding: 6px 14px;
-		border-radius: 20px;
+	.deal-tab {
+		background: var(--pa-surface-card);
+		border: 1px solid var(--pa-border);
+		color: var(--pa-text-secondary);
+		padding: 5px 12px;
+		border-radius: 4px;
 		font-size: 12px;
 		font-weight: 600;
 		cursor: pointer;
-		white-space: nowrap;
 	}
 
-	.f-pill.active {
-		background: var(--ra-accent);
-		color: #fff;
-		border-color: var(--ra-accent);
+	.deal-tab.active {
+		background: var(--pa-blue);
+		color: #ffffff;
+		border-color: var(--pa-blue);
 	}
 
-	.reviews-grid {
+	.deals-feed-grid {
 		display: grid;
-		grid-template-columns: repeat(4, 1fr);
+		grid-template-columns: 1fr 1fr;
 		gap: 20px;
 	}
 
-	.product-review-card {
-		background: var(--ra-surface);
-		border-radius: 12px;
-		border: 1px solid var(--ra-border);
+	.deal-row-card {
+		background: var(--pa-surface-card);
+		border-radius: 8px;
 		overflow: hidden;
 		display: flex;
-		flex-direction: column;
-		transition: transform 0.2s;
-	}
-
-	.product-review-card:hover { transform: translateY(-2px); }
-
-	.p-thumb-area {
-		height: 160px;
-		background: #070d1e;
-		display: flex;
+		gap: 16px;
+		padding: 12px;
 		align-items: center;
-		justify-content: center;
-		position: relative;
 	}
 
-	.p-icon { font-size: 3.5rem; }
-
-	.p-badge-tag {
-		position: absolute;
-		top: 10px;
-		right: 10px;
-		background: rgba(58, 134, 255, 0.9);
-		color: #fff;
-		font-size: 9px;
-		font-weight: 800;
-		padding: 2px 6px;
-		border-radius: 4px;
-		text-transform: uppercase;
-	}
-
-	.p-details {
-		padding: 18px;
-		display: flex;
-		flex-direction: column;
-		flex-grow: 1;
-	}
-
-	.p-meta-top {
-		display: flex;
-		justify-content: space-between;
-		font-size: 11px;
-		margin-bottom: 8px;
-	}
-
-	.p-cat { color: var(--ra-accent); font-weight: 700; text-transform: uppercase; font-size: 10px; }
-	.p-score { font-weight: 800; color: #fbbf24; }
-
-	.p-title {
-		font-size: 14px;
-		font-weight: 800;
-		line-height: 1.35;
-		margin: 0 0 8px;
-	}
-
-	.p-summary {
-		font-size: 11px;
-		color: var(--ra-text-muted);
-		line-height: 1.5;
-		margin: 0 0 16px;
-		flex-grow: 1;
-	}
-
-	.p-affiliate-box {
-		border-top: 1px solid var(--ra-border);
-		padding-top: 12px;
-	}
-
-	.p-price-row {
-		display: flex;
-		justify-content: space-between;
-		font-size: 11px;
-		margin-bottom: 8px;
-	}
-
-	.p-label { color: var(--ra-text-muted); }
-	.p-price-val { font-weight: 800; color: var(--ra-success); font-family: monospace; font-size: 13px; }
-
-	.p-btn-row {
-		display: flex;
-		gap: 6px;
-	}
-
-	.btn-store {
-		flex: 1;
-		text-align: center;
-		padding: 6px;
-		border-radius: 4px;
-		font-size: 11px;
-		font-weight: 700;
-		text-decoration: none;
-	}
-
-	.btn-amazon { background: #ff9900; color: #111; }
-	.btn-jumia { background: #f68b1e; color: #fff; }
-
-	/* 5. NEWSLETTER */
-	.newsletter-box {
-		background: var(--ra-surface);
-		border-radius: 12px;
-		border: 1px solid var(--ra-border);
-		padding: 40px;
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		gap: 32px;
-	}
-
-	.nl-pill {
-		font-size: 10px;
-		font-weight: 800;
-		color: var(--ra-accent);
-		letter-spacing: 0.08em;
-	}
-
-	.nl-title { font-size: 1.5rem; font-weight: 900; margin: 4px 0 6px; }
-	.nl-desc { font-size: 13px; color: var(--ra-text-muted); margin: 0; }
-
-	.nl-form {
-		display: flex;
-		gap: 10px;
-		max-width: 400px;
-		width: 100%;
-	}
-
-	.nl-input {
-		flex: 1;
-		background: #0b132b;
-		border: 1px solid var(--ra-border);
-		color: #fff;
-		padding: 10px 14px;
+	.deal-img {
+		width: 110px;
+		height: 85px;
+		object-fit: cover;
 		border-radius: 6px;
-		font-size: 13px;
-		outline: none;
+		flex-shrink: 0;
 	}
 
-	.nl-btn {
-		background: var(--ra-accent);
-		color: #fff;
-		border: none;
-		font-weight: 700;
-		padding: 10px 18px;
-		border-radius: 6px;
-		cursor: pointer;
+	.deal-title { font-size: 14px; font-weight: 700; margin: 0 0 6px; line-height: 1.35; }
+	.deal-title a { color: #ffffff; text-decoration: none; }
+	.deal-title a:hover { color: var(--pa-blue); }
+	.deal-meta { font-size: 11px; color: var(--pa-text-muted); }
+
+	/* ========================================================= */
+	/* 7. POPULAR STORIES (Screenshot 6)                         */
+	/* ========================================================= */
+	.popular-stories-banner {
+		background: linear-gradient(135deg, #c2185b 0%, #ad1457 100%);
+		padding: 48px 0;
+		margin-top: 48px;
 	}
 
-	/* RESPONSIVE */
+	.popular-headline { font-size: 26px; font-weight: 900; color: #fff; margin: 0 0 24px; }
+
+	.popular-grid {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: 20px;
+	}
+
+	.pop-card {
+		background: rgba(0, 0, 0, 0.25);
+		border-radius: 8px;
+		overflow: hidden;
+		padding: 12px;
+	}
+
+	.pop-card img { width: 100%; height: 160px; object-fit: cover; border-radius: 6px; margin-bottom: 10px; }
+	.pop-card h4 { font-size: 14px; margin: 0 0 8px; line-height: 1.35; }
+	.pop-card a { color: #ffffff; text-decoration: none; }
+
 	@media (max-width: 1024px) {
-		.showdown-card { grid-template-columns: 1fr; }
-		.compare-grid { grid-template-columns: 1fr; }
-		.authenticity-banner { grid-template-columns: 1fr; }
-		.reviews-grid { grid-template-columns: repeat(2, 1fr); }
+		.sub-hero-grid { grid-template-columns: 1fr; }
+		.lead-hero-banner { grid-template-columns: 1fr; }
+		.videos-portrait-grid { grid-template-columns: repeat(3, 1fr); }
+		.trust-banner { grid-template-columns: 1fr; }
 	}
 
 	@media (max-width: 640px) {
-		.reviews-grid { grid-template-columns: 1fr; }
-		.newsletter-box { flex-direction: column; text-align: center; }
-		.nl-form { max-width: 100%; }
-		.spec-duel-box { flex-direction: column; }
+		.versus-grid { grid-template-columns: 1fr; }
+		.deals-feed-grid { grid-template-columns: 1fr; }
+		.popular-grid { grid-template-columns: 1fr; }
+		.videos-portrait-grid { grid-template-columns: repeat(2, 1fr); }
 	}
 </style>
