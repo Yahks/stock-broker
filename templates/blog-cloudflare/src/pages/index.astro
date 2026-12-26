@@ -9,177 +9,146 @@ import Base from "../layouts/Base.astro";
 import { getReadingTime } from "../utils/reading-time";
 import { resolveBlogSiteIdentity } from "../utils/site-identity";
 
-const POSTS_LIMIT = 4;
-
-// 1. Fetch Settings + all posts
-const [{ entries: posts, cacheHint }, settings] = await Promise.all([
-	getEmDashCollection("posts", {
-		orderBy: { published_at: "desc" },
-	}),
+// Query latest articles or products from D1
+const [
+	{ entries: posts },
+	settings
+] = await Promise.all([
+	getEmDashCollection("posts", { orderBy: { published_at: "desc" }, limit: 6 }).catch(() => ({ entries: [] })),
 	getSiteSettings(),
 ]);
 
 const { siteTitle, siteTagline } = resolveBlogSiteIdentity(settings);
 
-if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
-
-// 2. Batch-fetch tags & categories for every post in one round-trip each
-const entryIds = posts.map((p) => p.data.id);
-const [tagsByEntry, categoriesByEntry] = await Promise.all([
-	getTermsForEntries("posts", entryIds, "tag"),
-	getTermsForEntries("posts", entryIds, "category"),
-]);
-
-// 3. Normalize a post into the shape used by the cards
-function toCard(post) {
-	return {
-		id: post.id,
-		title: post.data.title,
-		excerpt:
-			post.data.excerpt ||
-			"Institutional quantitative analysis and market perspective.",
-		featured_image: post.data.featured_image,
-		category:
-			(categoriesByEntry.get(post.data.id) ?? [])[0]?.label ||
-			"Uncategorized",
-		categorySlug:
-			(categoriesByEntry.get(post.data.id) ?? [])[0]?.slug || "",
-		tags: (tagsByEntry.get(post.data.id) ?? []).map((t) => ({
-			slug: t.slug,
-			label: t.label,
-		})),
-		readingTime: getReadingTime(post.data.content),
-		date: post.data.publishedAt
-			? post.data.publishedAt.toLocaleDateString("en-US", {
-					month: "short",
-					day: "numeric",
-					year: "numeric",
-				})
-			: "Recent",
-	};
-}
-
-// 4. Group posts by category slug
-const postsByCategorySlug = new Map();
-for (const post of posts) {
-	const cats = categoriesByEntry.get(post.data.id) ?? [];
-	for (const cat of cats) {
-		if (!postsByCategorySlug.has(cat.slug)) {
-			postsByCategorySlug.set(cat.slug, []);
-		}
-		postsByCategorySlug.get(cat.slug).push(post);
+// Dynamic reviews or built-in top e-commerce comparison reviews
+const defaultProductReviews = [
+	{
+		id: "s25-ultra-review",
+		title: "Samsung Galaxy S25 Ultra Full Review: Is 200MP Camera Worth It?",
+		summary: "Comprehensive battery, camera, and display benchmark tests. How it holds up against the iPhone 16 Pro Max.",
+		category: "Smartphones",
+		rating: "9.5",
+		badge: "Editor's Choice",
+		bestPrice: "$1,199",
+		amazonUrl: "https://amazon.com",
+		jumiaUrl: "https://jumia.com",
+		date: "2026",
+		readTime: "7 min read",
+		icon: "📱"
+	},
+	{
+		id: "nike-dunk-authenticity-guide",
+		title: "Nike Dunk Low Original vs. Fake Guide: 7 Ways to Spot Counterfeits",
+		summary: "Examining stitch density, UV box tags, insole barcodes, and leather grain to avoid buying fake sneakers online.",
+		category: "Authenticity Guide",
+		rating: "Authenticity: 100%",
+		badge: "Buyer Protection",
+		bestPrice: "$115",
+		amazonUrl: "https://amazon.com",
+		jumiaUrl: "https://jumia.com",
+		date: "2026",
+		readTime: "5 min read",
+		icon: "👟"
+	},
+	{
+		id: "macbook-air-m3-review",
+		title: "Apple MacBook Air M3 (15-Inch): The Best Laptop for Work & Students",
+		summary: "Fanless design, 18-hour real-world battery life, and benchmarks across productivity apps.",
+		category: "Laptops",
+		rating: "9.3",
+		badge: "Best Value",
+		bestPrice: "$1,099",
+		amazonUrl: "https://amazon.com",
+		jumiaUrl: "https://jumia.com",
+		date: "2026",
+		readTime: "6 min read",
+		icon: "💻"
+	},
+	{
+		id: "sony-xm5-vs-bose-qc",
+		title: "Sony WH-1000XM5 vs. Bose QC Ultra: Noise Cancellation Faceoff",
+		summary: "Flight cabin sound tests, microphone clarity in traffic, and long-term ear-cushion comfort.",
+		category: "Audio",
+		rating: "9.1",
+		badge: "Top Audio",
+		bestPrice: "$328",
+		amazonUrl: "https://amazon.com",
+		jumiaUrl: "https://jumia.com",
+		date: "2026",
+		readTime: "6 min read",
+		icon: "🎧"
 	}
-}
-
-function getCategoryPosts(categoryLabel, limit = POSTS_LIMIT) {
-	const target = categoryLabel
-		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, "-")
-		.replace(/^-+|-+$/g, "");
-
-	const raw = postsByCategorySlug.get(target) ?? [];
-	return raw
-		.sort(
-			(a, b) =>
-				(b.data.publishedAt?.getTime?.() ?? 0) -
-				(a.data.publishedAt?.getTime?.() ?? 0),
-		)
-		.slice(0, limit)
-		.map(toCard);
-}
-
-// 5. Build the four section datasets from categories
-const latestResearch = getCategoryPosts("Latest Research");
-const performanceOverview = getCategoryPosts("Performance Overview");
-const strategyAutopsies = getCategoryPosts("Strategy Autopsies");
-const strategyLibrary = getCategoryPosts("Strategy Library");
-const newsPosts = getCategoryPosts("News", POSTS_LIMIT);
-
-// Hero proof metrics derived from the fetched data
-const totalResearchArticles = posts.length;
-const uniqueCategories = new Set(
-	[...categoriesByEntry.values()].flat().map((c) => c.slug),
-).size;
+];
 ---
 
-<Base
-	title={`${siteTitle || "QuantEdge"} — Quantitative Research & Real Trading Evidence`}
-	description={siteTagline}
->
-	<div class="quantedge-page">
-		<!-- ========================================================= -->
-		<!-- 1. HERO SECTION                                          -->
-		<!-- ========================================================= -->
-		<section class="hero-section">
-			<div class="container hero-grid">
-				<div class="hero-content">
-					<h1 class="hero-headline">
-						Quantitative Research.<br />
-						<span class="text-accent">Real Trading Evidence.</span>
-					</h1>
-					<p class="hero-subtext">
-						Independent analysis, proven strategies, and a transparent
-						track record you can verify.
-					</p>
+<Base title="ReviewArena — Product Reviews, Specs Comparison & Best Prices" description="Compare tech, fashion, shoes, and appliances with verified authenticity checklists and live store prices.">
+	<div class="portal-wrapper">
 
-					<div class="hero-actions">
-						<a href="#research" class="btn btn-primary">
-							Explore Research <span>→</span>
-						</a>
-						<a href="#performance" class="btn btn-secondary">
-							<svg
-								width="15"
-								height="15"
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="2"
-								><path d="M3 3v18h18"></path><path
-									d="M18 9l-5 5-4-4-6 6"></path></svg
-							>
-							View Performance
-						</a>
-					</div>
+		<!-- ========================================================= -->
+		<!-- 1. HERO SHOWDOWN: PHONEARENA STYLE FEATURED REVIEW         -->
+		<!-- ========================================================= -->
+		<section class="hero-showdown-section">
+			<div class="container">
+				<div class="showdown-card">
+					<div class="showdown-content">
+						<div class="badge-row">
+							<span class="badge-editors-choice">🏆 EDITOR'S CHOICE 2026</span>
+							<span class="badge-dept">FLAGSHIP COMPARISON</span>
+						</div>
 
-					<div class="hero-metrics">
-						<div class="metric-item">
-							<span class="metric-icon">📄</span>
-							<div>
-								<div class="metric-val">{totalResearchArticles}+</div>
-								<div class="metric-lbl">Research Articles</div>
+						<h1 class="showdown-title">
+							Samsung Galaxy S25 Ultra vs. iPhone 16 Pro Max
+						</h1>
+
+						<p class="showdown-desc">
+							We tested both flagships for 30 days across battery drain, zoom cameras, display brightness under sunlight, and thermal throttling. Here is the definitive verdict.
+						</p>
+
+						<!-- Multi-Store Price Comparison Box -->
+						<div class="live-price-box">
+							<div class="price-header">
+								<span class="p-title">BEST PRICES AVAILABLE:</span>
+								<span class="p-rating">Overall Score: <strong>9.4 / 10</strong></span>
 							</div>
-						</div>
-						<div class="metric-item">
-							<span class="metric-icon">📡</span>
-							<div>
-								<div class="metric-val">{strategyLibrary.length}</div>
-								<div class="metric-lbl">Live Strategies</div>
-							</div>
-						</div>
-						<div class="metric-item">
-							<span class="metric-icon">🗂</span>
-							<div>
-								<div class="metric-val">{uniqueCategories}</div>
-								<div class="metric-lbl">Categories</div>
-							</div>
-						</div>
-						<div class="metric-item">
-							<span class="metric-icon text-positive">✓</span>
-							<div>
-								<div class="metric-val">Verified</div>
-								<div class="metric-lbl">Track Record</div>
+							<div class="price-stores">
+								<a href="https://amazon.com" target="_blank" rel="noopener noreferrer" class="store-btn amazon">
+									<span>Buy on <strong>Amazon</strong></span>
+									<span class="price-tag">$1,199.00</span>
+								</a>
+								<a href="https://jumia.com" target="_blank" rel="noopener noreferrer" class="store-btn jumia">
+									<span>Buy on <strong>Jumia</strong></span>
+									<span class="price-tag">Check Jumia Deal</span>
+								</a>
 							</div>
 						</div>
 					</div>
-				</div>
 
-				<div class="hero-chart-col">
-					<div class="chart-container">
-						<div
-							class="tradingview-widget-container"
-							id="hero-tv-container"
-						>
-							<div class="tradingview-widget-container__widget"></div>
+					<!-- Visual Specs Comparison Meter -->
+					<div class="showdown-visual">
+						<div class="spec-duel-box">
+							<div class="duel-column winner">
+								<div class="duel-badge">🏆 WINNER</div>
+								<div class="duel-icon">📱</div>
+								<h3>Galaxy S25 Ultra</h3>
+								<div class="duel-score">9.4<span>/10</span></div>
+								<ul class="duel-highlights">
+									<li>✓ 200MP 5x Optical Zoom</li>
+									<li>✓ S-Pen Built-in</li>
+									<li>✓ Anti-Reflective Display</li>
+								</ul>
+							</div>
+							<div class="duel-divider">VS</div>
+							<div class="duel-column">
+								<div class="duel-badge runner-up">RUNNER UP</div>
+								<div class="duel-icon">🍏</div>
+								<h3>iPhone 16 Pro Max</h3>
+								<div class="duel-score">9.2<span>/10</span></div>
+								<ul class="duel-highlights">
+									<li>✓ A18 Pro Gaming Power</li>
+									<li>✓ 4K 120fps Video Capture</li>
+									<li>✓ Titanium Chassis</li>
+								</ul>
+							</div>
 						</div>
 					</div>
 				</div>
@@ -187,929 +156,807 @@ const uniqueCategories = new Set(
 		</section>
 
 		<!-- ========================================================= -->
-		<!-- 2. LATEST RESEARCH (category-driven)                      -->
+		<!-- 2. POPULAR SIDE-BY-SIDE COMPARISONS (PHONEARENA MATRIX)   -->
 		<!-- ========================================================= -->
-		<section class="section-block" id="research">
+		<section class="section-block" id="compare">
 			<div class="container">
-				<div class="section-heading-bar">
+				<div class="section-header">
 					<div>
-						<span class="section-tag">Latest Research</span>
-						<h2 class="section-title">
-							In-Depth Analysis. Real Market Context.
-						</h2>
-						<p class="section-subtitle">
-							Explore our latest research reports, market analysis and
-							quantitative insights.
-						</p>
+						<span class="section-tag">Direct Matchups</span>
+						<h2 class="section-title">Head-to-Head Product Comparisons</h2>
+						<p class="section-subtitle">Side-by-side spec breakdowns, benchmark scores, and value analysis.</p>
 					</div>
-					<a
-						href={`/category/${latestResearch[0]?.categorySlug || "latest-research"}`}
-						class="section-link">View All Research →</a
-					>
+					<a href="/category/comparisons" class="section-link">All 140+ Comparisons →</a>
 				</div>
 
-				{
-					latestResearch.length === 0 ? (
-						<p class="empty-state">No research posts published yet.</p>
-					) : (
-						<div class="research-grid">
-							{latestResearch.map((card) => (
-								<article class="research-card">
-									<a href={`/posts/${card.id}`} class="card-img-link">
-										{card.featured_image ? (
-											<div class="card-thumb">
-												<Image image={card.featured_image} />
-											</div>
-										) : (
-											<div class="card-thumb placeholder-thumb">
-												<span class="thumb-icon">📊</span>
-											</div>
-										)}
-									</a>
-									<div class="card-body">
-										<div class="card-category-pill">{card.category}</div>
-										<a href={`/posts/${card.id}`} class="card-title-link">
-											<h3 class="card-title">{card.title}</h3>
-										</a>
-										<p class="card-summary">{card.excerpt}</p>
-										<div class="card-meta">
-											<span>📅 {card.date}</span>
-											<span>⏱ {card.readingTime} min read</span>
-										</div>
-									</div>
-								</article>
-							))}
+				<div class="compare-grid">
+					<!-- Compare 1 -->
+					<div class="compare-card">
+						<div class="compare-items-row">
+							<div class="item">
+								<span class="item-icon">📱</span>
+								<strong>iPhone 16 Pro</strong>
+								<span class="item-spec">6.3" 120Hz • A18 Pro</span>
+							</div>
+							<div class="vs-circle">VS</div>
+							<div class="item">
+								<span class="item-icon">📱</span>
+								<strong>Galaxy S25</strong>
+								<span class="item-spec">6.2" 120Hz • SD 8 Elite</span>
+							</div>
 						</div>
-					)
-				}
+						<div class="compare-footer">
+							<span class="verdict-tag">Winner: Galaxy S25 (Value)</span>
+							<a href="/category/smartphones" class="compare-btn">Compare Specs →</a>
+						</div>
+					</div>
+
+					<!-- Compare 2 -->
+					<div class="compare-card">
+						<div class="compare-items-row">
+							<div class="item">
+								<span class="item-icon">👟</span>
+								<strong>Nike Dunk Low</strong>
+								<span class="item-spec">Leather • Retro Low-top</span>
+							</div>
+							<div class="vs-circle">VS</div>
+							<div class="item">
+								<span class="item-icon">👟</span>
+								<strong>Air Jordan 1 Low</strong>
+								<span class="item-spec">Air Sole • Padded Tongue</span>
+							</div>
+						</div>
+						<div class="compare-footer">
+							<span class="verdict-tag">Winner: Air Jordan (Comfort)</span>
+							<a href="/category/mens-fashion" class="compare-btn">Compare Specs →</a>
+						</div>
+					</div>
+
+					<!-- Compare 3 -->
+					<div class="compare-card">
+						<div class="compare-items-row">
+							<div class="item">
+								<span class="item-icon">💻</span>
+								<strong>MacBook Air M3</strong>
+								<span class="item-spec">18h Battery • Fanless</span>
+							</div>
+							<div class="vs-circle">VS</div>
+							<div class="item">
+								<span class="item-icon">💻</span>
+								<strong>Dell XPS 13</strong>
+								<span class="item-spec">OLED Touch • Core Ultra</span>
+							</div>
+						</div>
+						<div class="compare-footer">
+							<span class="verdict-tag">Winner: MacBook (Battery)</span>
+							<a href="/category/laptops" class="compare-btn">Compare Specs →</a>
+						</div>
+					</div>
+				</div>
 			</div>
 		</section>
 
 		<!-- ========================================================= -->
-		<!-- 3. PERFORMANCE OVERVIEW (category-driven)                 -->
+		<!-- 3. 🛡️ ORIGINAL VS. FAKE AUTHENTICITY RADAR                 -->
 		<!-- ========================================================= -->
-		<section class="section-block bg-surface" id="performance">
+		<section class="section-block bg-surface" id="authenticity">
 			<div class="container">
-				<div class="section-heading-bar">
-					<div>
-						<span class="section-tag">Performance Overview</span>
-						<h2 class="section-title">
-							Transparent Performance. Measurable Results.
-						</h2>
-						<p class="section-subtitle">
-							Track record, drawdowns, and benchmark comparisons from the
-							research desk.
+				<div class="authenticity-banner">
+					<div class="auth-info">
+						<span class="auth-pill">BUYER PROTECTION & FRAUD PREVENTION</span>
+						<h2 class="auth-title">How to Spot Original vs. Counterfeit Products</h2>
+						<p class="auth-desc">
+							Millions of fake designer shoes, smartphones, cosmetics, and watches are sold online every month on third-party marketplaces. Our testing lab buys and dissects fakes so you don't get scammed.
 						</p>
-					</div>
-					<a
-						href={`/category/${performanceOverview[0]?.categorySlug || "performance-overview"}`}
-						class="section-link">View All Reports →</a
-					>
-				</div>
 
-				{
-					performanceOverview.length === 0 ? (
-						<p class="empty-state">No performance reports published yet.</p>
-					) : (
-						<div class="research-grid">
-							{performanceOverview.map((card) => (
-								<article class="research-card">
-									<a href={`/posts/${card.id}`} class="card-img-link">
-										{card.featured_image ? (
-											<div class="card-thumb">
-												<Image image={card.featured_image} />
-											</div>
-										) : (
-											<div class="card-thumb placeholder-thumb">
-												<span class="thumb-icon">📈</span>
-											</div>
-										)}
-									</a>
-									<div class="card-body">
-										<div class="card-category-pill">{card.category}</div>
-										<a href={`/posts/${card.id}`} class="card-title-link">
-											<h3 class="card-title">{card.title}</h3>
-										</a>
-										<p class="card-summary">{card.excerpt}</p>
-										<div class="card-meta">
-											<span>📅 {card.date}</span>
-											<span>⏱ {card.readingTime} min read</span>
-										</div>
-									</div>
-								</article>
-							))}
-						</div>
-					)
-				}
-			</div>
-		</section>
-
-		<!-- ========================================================= -->
-		<!-- 4. STRATEGY AUTOPSIES (category-driven)                   -->
-		<!-- ========================================================= -->
-		<section class="section-block" id="autopsies">
-			<div class="container">
-				<div class="section-heading-bar">
-					<div>
-						<h2 class="section-title">Strategy Autopsies</h2>
-						<p class="section-subtitle">
-							Learn from every trade — wins and results.
-						</p>
-					</div>
-					<a
-						href={`/category/${strategyAutopsies[0]?.categorySlug || "strategy-autopsies"}`}
-						class="section-link">View All Reports →</a
-					>
-				</div>
-
-				{
-					strategyAutopsies.length === 0 ? (
-						<p class="empty-state">No strategy reports published yet.</p>
-					) : (
-						<div class="autopsies-grid">
-							{strategyAutopsies.map((card) => (
-								<div class="autopsy-card">
-									<div class="autopsy-badge badge-mixed">
-										{card.category}
-									</div>
-									<h3 class="autopsy-title">{card.title}</h3>
-									<p class="card-summary">{card.excerpt}</p>
-									<div class="autopsy-meta">
-										<span>📅 {card.date}</span>
-										<span>⏱ {card.readingTime} min read</span>
-									</div>
-									<a href={`/posts/${card.id}`} class="autopsy-link">
-										Read Full Report →
-									</a>
+						<div class="auth-checkpoints">
+							<div class="checkpoint-item">
+								<span class="cp-icon">🔍</span>
+								<div>
+									<strong>Barcode & Serial Verification</strong>
+									<p>Check IMEI numbers and brand UPC databases before unboxing.</p>
 								</div>
-							))}
+							</div>
+							<div class="checkpoint-item">
+								<span class="cp-icon">🧵</span>
+								<div>
+									<strong>Stitching & Material Density</strong>
+									<p>Spotting cheap synthetic glue and uneven factory stitching.</p>
+								</div>
+							</div>
+							<div class="checkpoint-item">
+								<span class="cp-icon">📦</span>
+								<div>
+									<strong>Packaging & Box Typography</strong>
+									<p>Counterfeiters often use incorrect font weights and blurry print on boxes.</p>
+								</div>
+							</div>
 						</div>
-					)
-				}
+					</div>
+
+					<div class="auth-card-sample">
+						<div class="auth-badge-box">
+							<div class="box-real">
+								<span class="status-real">✓ ORIGINAL</span>
+								<h4>Genuine Apple / Nike</h4>
+								<ul>
+									<li>Crisp embossed logos</li>
+									<li>Exact pantone colors</li>
+									<li>Official store warranty</li>
+								</ul>
+							</div>
+							<div class="box-fake">
+								<span class="status-fake">✗ COUNTERFEIT</span>
+								<h4>Common Replica / Clone</h4>
+								<ul>
+									<li>Chemical glue smell</li>
+									<li>Missing sub-serial codes</li>
+									<li>Non-functional chipsets</li>
+								</ul>
+							</div>
+						</div>
+					</div>
+				</div>
 			</div>
 		</section>
 
 		<!-- ========================================================= -->
-		<!-- 5. STRATEGY LIBRARY (category-driven)                     -->
+		<!-- 4. LATEST REVIEWS & BUYING GUIDES (FROM D1 OR CATALOG)    -->
 		<!-- ========================================================= -->
-		<section class="section-block bg-surface" id="strategies">
+		<section class="section-block" id="deals">
 			<div class="container">
-				<div class="section-heading-bar">
+				<div class="section-header">
 					<div>
-						<h2 class="section-title">Strategy Library</h2>
-						<p class="section-subtitle">
-							Explore our documented strategies and their performance.
-						</p>
+						<span class="section-tag">Tested & Rated</span>
+						<h2 class="section-title">Latest Reviews & Best Price Deals</h2>
+						<p class="section-subtitle">Hands-on benchmarks with direct affiliate buy buttons.</p>
 					</div>
-					<a
-						href={`/category/${strategyLibrary[0]?.categorySlug || "strategy-library"}`}
-						class="section-link">View All Strategies →</a
-					>
+					<div class="filter-pills">
+						<button class="f-pill active">All Departments</button>
+						<button class="f-pill">Smartphones</button>
+						<button class="f-pill">Laptops</button>
+						<button class="f-pill">Men & Shoes</button>
+						<button class="f-pill">Audio</button>
+					</div>
 				</div>
 
-				{
-					strategyLibrary.length === 0 ? (
-						<p class="empty-state">No strategies documented yet.</p>
-					) : (
-						<div class="research-grid">
-							{strategyLibrary.map((card) => (
-								<article class="research-card">
-									<a href={`/posts/${card.id}`} class="card-img-link">
-										{card.featured_image ? (
-											<div class="card-thumb">
-												<Image image={card.featured_image} />
-											</div>
-										) : (
-											<div class="card-thumb placeholder-thumb">
-												<span class="thumb-icon">🎯</span>
-											</div>
-										)}
-									</a>
-									<div class="card-body">
-										<div class="card-category-pill">{card.category}</div>
-										<a href={`/posts/${card.id}`} class="card-title-link">
-											<h3 class="card-title">{card.title}</h3>
-										</a>
-										<p class="card-summary">{card.excerpt}</p>
-										<div class="card-meta">
-											<span>📅 {card.date}</span>
-											<span>⏱ {card.readingTime} min read</span>
-										</div>
+				<div class="reviews-grid">
+					{defaultProductReviews.map((item) => (
+						<article class="product-review-card">
+							<div class="p-thumb-area">
+								<span class="p-icon">{item.icon}</span>
+								<span class="p-badge-tag">{item.badge}</span>
+							</div>
+
+							<div class="p-details">
+								<div class="p-meta-top">
+									<span class="p-cat">{item.category}</span>
+									<span class="p-score">⭐ {item.rating}</span>
+								</div>
+
+								<h3 class="p-title">{item.title}</h3>
+								<p class="p-summary">{item.summary}</p>
+
+								<!-- Price & Store Affiliate Buttons -->
+								<div class="p-affiliate-box">
+									<div class="p-price-row">
+										<span class="p-label">Lowest verified price:</span>
+										<span class="p-price-val">{item.bestPrice}</span>
 									</div>
-								</article>
-							))}
-						</div>
-					)
-				}
+									<div class="p-btn-row">
+										<a href={item.amazonUrl} target="_blank" rel="noopener noreferrer" class="btn-store btn-amazon">
+											Amazon Deal →
+										</a>
+										<a href={item.jumiaUrl} target="_blank" rel="noopener noreferrer" class="btn-store btn-jumia">
+											Jumia Deal →
+										</a>
+									</div>
+								</div>
+							</div>
+						</article>
+					))}
+				</div>
 			</div>
 		</section>
 
 		<!-- ========================================================= -->
-		<!-- 6. NEWS / METHODOLOGY BANNER (category-driven)            -->
+		<!-- 5. NEWSLETTER / PRICE DROP ALERTS                         -->
 		<!-- ========================================================= -->
-		<section class="section-block" id="methodology">
+		<section class="section-block bg-surface">
 			<div class="container">
-				<div class="methodology-card">
-					<div class="method-left">
-						<h2 class="method-title">
-							Research Before Conclusions.<br />Evidence Before Predictions.
-						</h2>
-						<p class="method-desc">
-							A disciplined research process combining data, quantitative
-							models, and real-world market conditions.
+				<div class="newsletter-box">
+					<div class="nl-text">
+						<span class="nl-pill">NEVER OVERPAY</span>
+						<h3 class="nl-title">Get Instant Price Drop & Deal Alerts</h3>
+						<p class="nl-desc">
+							We monitor Amazon, Jumia, and brand stores 24/7. Get alerted the moment prices drop on items you want.
 						</p>
 					</div>
-
-					<div class="method-steps">
-						<div class="step-box">
-							<div class="step-num">1</div>
-							<div class="step-name">Data Collection</div>
-						</div>
-						<span class="step-arrow">→</span>
-						<div class="step-box">
-							<div class="step-num">2</div>
-							<div class="step-name">Analysis</div>
-						</div>
-						<span class="step-arrow">→</span>
-						<div class="step-box">
-							<div class="step-num">3</div>
-							<div class="step-name">Validation</div>
-						</div>
-						<span class="step-arrow">→</span>
-						<div class="step-box">
-							<div class="step-num">4</div>
-							<div class="step-name">Reporting</div>
-						</div>
-					</div>
-				</div>
-
-				<!-- News articles -->
-				<div class="section-heading-bar news-heading">
-					<div>
-						<span class="section-tag">News</span>
-						<h2 class="section-title">Latest From the Desk</h2>
-						<p class="section-subtitle">
-							Updates, announcements and market commentary.
-						</p>
-					</div>
-					<a
-						href={`/category/${newsPosts[0]?.categorySlug || "news"}`}
-						class="section-link">View All News →</a
-					>
-				</div>
-
-				{
-					newsPosts.length === 0 ? (
-						<p class="empty-state">No news published yet.</p>
-					) : (
-						<div class="research-grid">
-							{newsPosts.map((card) => (
-								<article class="research-card">
-									<a href={`/posts/${card.id}`} class="card-img-link">
-										{card.featured_image ? (
-											<div class="card-thumb">
-												<Image image={card.featured_image} />
-											</div>
-										) : (
-											<div class="card-thumb placeholder-thumb">
-												<span class="thumb-icon">📰</span>
-											</div>
-										)}
-									</a>
-									<div class="card-body">
-										<div class="card-category-pill">{card.category}</div>
-										<a href={`/posts/${card.id}`} class="card-title-link">
-											<h3 class="card-title">{card.title}</h3>
-										</a>
-										<p class="card-summary">{card.excerpt}</p>
-										<div class="card-meta">
-											<span>📅 {card.date}</span>
-											<span>⏱ {card.readingTime} min read</span>
-										</div>
-									</div>
-								</article>
-							))}
-						</div>
-					)
-				}
-			</div>
-		</section>
-
-		<!-- ========================================================= -->
-		<!-- 7. NEWSLETTER STRIP                                       -->
-		<!-- ========================================================= -->
-		<section class="section-block bg-surface" id="subscribe">
-			<div class="container">
-				<div class="newsletter-row">
-					<div class="nl-info">
-						<div class="nl-icon">✉️</div>
-						<div>
-							<h3 class="nl-title">Stay Ahead of the Research</h3>
-							<p class="nl-sub">
-								Get the latest reports, market insights and strategy updates.
-							</p>
-						</div>
-					</div>
-
-					<form
-						class="nl-form"
-						onsubmit="event.preventDefault(); alert('Subscribed to Research Desk!');"
-					>
-						<input
-							type="email"
-							placeholder="Enter your email address"
-							required
-							class="nl-input"
-						/>
-						<button type="submit" class="btn btn-primary">Subscribe</button>
+					<form class="nl-form" onsubmit="event.preventDefault(); alert('Subscribed to Deal Alerts!');">
+						<input type="email" placeholder="Enter your email address" required class="nl-input" />
+						<button type="submit" class="nl-btn">Get Deals</button>
 					</form>
 				</div>
 			</div>
 		</section>
+
 	</div>
-
-	<!-- ⚡ SAFE TRADINGVIEW HERO WIDGET INJECTOR -->
-	<script is:inline>
-		function loadHeroChartWidget() {
-			const box = document.getElementById("hero-tv-container");
-			if (box && !box.querySelector("script")) {
-				const s = document.createElement("script");
-				s.type = "text/javascript";
-				s.src =
-					"https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js";
-				s.async = true;
-				s.text = JSON.stringify({
-					autosize: true,
-					symbol: "FX:EURUSD",
-					interval: "60",
-					timezone: "Etc/UTC",
-					theme: "dark",
-					style: "1",
-					locale: "en",
-					enable_publishing: false,
-					backgroundColor: "rgba(16, 34, 58, 1)",
-					gridColor: "rgba(255, 255, 255, 0.04)",
-					hide_top_toolbar: false,
-					hide_legend: false,
-					save_image: false,
-					calendar: false,
-					hide_volume: false,
-					support_host: "https://www.tradingview.com",
-				});
-				box.appendChild(s);
-			}
-		}
-
-		if (document.readyState === "loading") {
-			document.addEventListener("DOMContentLoaded", loadHeroChartWidget);
-		} else {
-			loadHeroChartWidget();
-		}
-	</script>
 </Base>
 
 <style>
-	.quantedge-page {
-		background-color: var(--qe-bg);
-		color: var(--qe-text-primary);
+	.portal-wrapper {
+		background: var(--ra-bg);
+		color: var(--ra-text-primary);
 		min-height: 100vh;
 	}
 
 	.container {
-		max-width: var(--qe-max-width);
+		max-width: var(--ra-max-width);
 		margin: 0 auto;
 		padding: 0 24px;
 	}
 
-	.bg-surface {
-		background-color: #0B192C;
-	}
-
-	.text-accent { color: var(--qe-accent); }
-	.text-positive { color: var(--qe-positive); }
-	.text-negative { color: var(--qe-negative); }
-
-	.empty-state {
-		text-align: center;
-		color: var(--qe-text-muted);
-		font-size: 14px;
-		padding: 40px 0;
-	}
-
-	.btn {
-		display: inline-flex;
-		align-items: center;
-		gap: 8px;
-		padding: 10px 20px;
-		border-radius: 6px;
-		font-size: 13px;
-		font-weight: 600;
-		text-decoration: none;
-		cursor: pointer;
-		border: none;
-		transition: all 0.2s;
-	}
-
-	.btn-primary {
-		background: var(--qe-accent);
-		color: #ffffff;
-		box-shadow: 0 4px 12px rgba(22, 136, 248, 0.3);
-	}
-	.btn-primary:hover {
-		background: var(--qe-accent-hover);
-		transform: translateY(-1px);
-	}
-
-	.btn-secondary {
-		background: var(--qe-surface);
-		color: var(--qe-text-primary);
-		border: 1px solid rgba(255, 255, 255, 0.08);
-	}
-	.btn-secondary:hover {
-		border-color: var(--qe-accent);
-	}
-
-	/* HERO */
-	.hero-section {
-		padding: 56px 0 40px;
-	}
-
-	.hero-grid {
-		display: grid;
-		grid-template-columns: 42% 58%;
-		gap: 32px;
-		align-items: center;
-	}
-
-	.hero-headline {
-		font-size: clamp(2.3rem, 4vw, 3.25rem);
-		font-weight: 800;
-		line-height: 1.15;
-		letter-spacing: -0.03em;
-		margin: 0 0 16px;
-	}
-
-	.hero-subtext {
-		font-size: 1.05rem;
-		line-height: 1.6;
-		color: var(--qe-text-secondary);
-		margin-bottom: 24px;
-		max-width: 480px;
-	}
-
-	.hero-actions {
-		display: flex;
-		gap: 14px;
-		align-items: center;
-		margin-bottom: 32px;
-	}
-
-	.hero-metrics {
-		display: grid;
-		grid-template-columns: repeat(4, 1fr);
-		gap: 12px;
-		padding-top: 24px;
-	}
-
-	.metric-item {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-	}
-
-	.metric-icon {
-		font-size: 1.15rem;
-	}
-
-	.metric-val {
-		font-size: 14px;
-		font-weight: 700;
-		line-height: 1.2;
-	}
-
-	.metric-lbl {
-		font-size: 10px;
-		color: var(--qe-text-muted);
-	}
-
-	.chart-container {
-		position: relative;
-		width: 100%;
-		height: 460px;
-		background: var(--qe-surface);
-		border-radius: 12px;
-		overflow: hidden;
-		box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
-	}
-
-	.tradingview-widget-container {
-		width: 100%;
-		height: 100%;
-	}
-
-	/* Floating Live Signal */
-
-
-	.signal-header {
-		display: flex;
-		align-items: center;
-		gap: 6px;
-		margin-bottom: 8px;
-		font-weight: 700;
-		text-transform: uppercase;
-		font-size: 10px;
-		letter-spacing: 0.05em;
-	}
-
-	.pulse-dot {
-		width: 7px;
-		height: 7px;
-		background: var(--qe-positive);
-		border-radius: 50%;
-		box-shadow: 0 0 8px var(--qe-positive);
-	}
-
-	.signal-row {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		margin-bottom: 3px;
-	}
-
-	.s-label { color: var(--qe-text-muted); }
-	.s-val { font-family: monospace; font-weight: 600; color: #ffffff; }
-
-	.signal-badge {
-		padding: 1px 6px;
-		border-radius: 3px;
-		font-weight: 700;
-		font-size: 10px;
-	}
-	.signal-badge.buy {
-		background: rgba(22, 163, 106, 0.15);
-		color: var(--qe-positive);
-		border: 1px solid var(--qe-positive);
-	}
-
-	.signal-divider {
-		height: 1px;
-		background: rgba(255, 255, 255, 0.08);
-		margin: 5px 0;
-	}
-
-	/* RESEARCH GRID */
 	.section-block {
 		padding: 64px 0;
 	}
 
-	.section-heading-bar {
+	.bg-surface {
+		background: #070d1e;
+	}
+
+	/* 1. HERO SHOWDOWN */
+	.hero-showdown-section {
+		padding: 48px 0 32px;
+	}
+
+	.showdown-card {
+		background: var(--ra-surface);
+		border-radius: 16px;
+		padding: 40px;
+		display: grid;
+		grid-template-columns: 55% 45%;
+		gap: 36px;
+		align-items: center;
+		box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+		border: 1px solid var(--ra-border);
+	}
+
+	.badge-row {
+		display: flex;
+		gap: 10px;
+		margin-bottom: 16px;
+	}
+
+	.badge-editors-choice {
+		background: #ff9900;
+		color: #000;
+		font-size: 11px;
+		font-weight: 800;
+		padding: 3px 10px;
+		border-radius: 4px;
+		letter-spacing: 0.05em;
+	}
+
+	.badge-dept {
+		background: rgba(58, 134, 255, 0.15);
+		color: var(--ra-accent);
+		font-size: 11px;
+		font-weight: 700;
+		padding: 3px 10px;
+		border-radius: 4px;
+	}
+
+	.showdown-title {
+		font-size: clamp(2rem, 3.5vw, 2.75rem);
+		font-weight: 900;
+		line-height: 1.15;
+		margin: 0 0 16px;
+		letter-spacing: -0.02em;
+	}
+
+	.showdown-desc {
+		font-size: 14px;
+		line-height: 1.6;
+		color: var(--ra-text-muted);
+		margin: 0 0 24px;
+	}
+
+	.live-price-box {
+		background: #0b132b;
+		border: 1px solid var(--ra-border);
+		border-radius: 10px;
+		padding: 16px;
+	}
+
+	.price-header {
+		display: flex;
+		justify-content: space-between;
+		font-size: 11px;
+		color: var(--ra-text-muted);
+		margin-bottom: 12px;
+		font-weight: 700;
+	}
+
+	.price-header strong { color: var(--ra-success); font-size: 13px; }
+
+	.price-stores {
+		display: flex;
+		gap: 12px;
+	}
+
+	.store-btn {
+		flex: 1;
+		padding: 10px 14px;
+		border-radius: 6px;
+		text-decoration: none;
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		font-size: 12px;
+		font-weight: 600;
+		transition: opacity 0.2s;
+	}
+
+	.store-btn:hover { opacity: 0.9; }
+
+	.store-btn.amazon {
+		background: #ff9900;
+		color: #111;
+	}
+
+	.store-btn.jumia {
+		background: #f68b1e;
+		color: #fff;
+	}
+
+	.price-tag { font-family: monospace; font-weight: 700; }
+
+	/* Duel Meter */
+	.spec-duel-box {
+		background: #0b132b;
+		border-radius: 12px;
+		border: 1px solid var(--ra-border);
+		padding: 24px;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 16px;
+	}
+
+	.duel-column {
+		flex: 1;
+		text-align: center;
+	}
+
+	.duel-column.winner {
+		background: rgba(16, 185, 129, 0.08);
+		border: 1px solid rgba(16, 185, 129, 0.3);
+		border-radius: 8px;
+		padding: 16px 12px;
+	}
+
+	.duel-badge {
+		font-size: 10px;
+		font-weight: 800;
+		margin-bottom: 6px;
+	}
+
+	.duel-badge.runner-up { color: var(--ra-text-muted); }
+	.duel-column.winner .duel-badge { color: var(--ra-success); }
+
+	.duel-icon { font-size: 2.5rem; margin: 6px 0; }
+	.duel-column h3 { font-size: 14px; font-weight: 800; margin: 0 0 6px; }
+
+	.duel-score {
+		font-size: 1.8rem;
+		font-weight: 900;
+		color: var(--ra-accent);
+		margin-bottom: 12px;
+	}
+
+	.duel-score span { font-size: 12px; color: var(--ra-text-muted); font-weight: 500; }
+
+	.duel-highlights {
+		list-style: none;
+		padding: 0;
+		margin: 0;
+		text-align: left;
+		font-size: 11px;
+		color: var(--ra-text-muted);
+	}
+
+	.duel-highlights li { margin-bottom: 4px; }
+
+	.duel-divider {
+		font-weight: 900;
+		font-size: 13px;
+		color: var(--ra-text-muted);
+		background: var(--ra-surface);
+		padding: 6px;
+		border-radius: 50%;
+	}
+
+	/* 2. COMPARISONS GRID */
+	.section-header {
 		display: flex;
 		justify-content: space-between;
 		align-items: flex-end;
 		margin-bottom: 32px;
+		flex-wrap: wrap;
+		gap: 16px;
 	}
 
 	.section-tag {
 		font-size: 11px;
-		font-weight: 700;
+		font-weight: 800;
 		text-transform: uppercase;
+		color: var(--ra-accent);
 		letter-spacing: 0.08em;
-		color: var(--qe-accent);
 		display: block;
 		margin-bottom: 4px;
 	}
 
 	.section-title {
-		font-size: 1.75rem;
-		font-weight: 800;
-		letter-spacing: -0.02em;
+		font-size: 1.85rem;
+		font-weight: 900;
 		margin: 0 0 6px;
+		letter-spacing: -0.02em;
 	}
 
 	.section-subtitle {
 		font-size: 13px;
-		color: var(--qe-text-secondary);
+		color: var(--ra-text-muted);
 		margin: 0;
 	}
 
 	.section-link {
-		color: var(--qe-accent);
+		color: var(--ra-accent);
 		font-size: 13px;
-		font-weight: 600;
+		font-weight: 700;
 		text-decoration: none;
+	}
+
+	.compare-grid {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: 24px;
+	}
+
+	.compare-card {
+		background: var(--ra-surface);
+		border: 1px solid var(--ra-border);
+		border-radius: 12px;
+		padding: 24px;
+		display: flex;
+		flex-direction: column;
+		justify-content: space-between;
+		transition: transform 0.2s, border-color 0.2s;
+	}
+
+	.compare-card:hover {
+		transform: translateY(-2px);
+		border-color: var(--ra-accent);
+	}
+
+	.compare-items-row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		margin-bottom: 24px;
+	}
+
+	.item {
+		text-align: center;
+		flex: 1;
+	}
+
+	.item-icon { font-size: 2rem; display: block; margin-bottom: 6px; }
+	.item strong { font-size: 13px; display: block; margin-bottom: 4px; }
+	.item-spec { font-size: 10px; color: var(--ra-text-muted); display: block; }
+
+	.vs-circle {
+		font-size: 10px;
+		font-weight: 900;
+		color: #fff;
+		background: var(--ra-accent);
+		width: 24px;
+		height: 24px;
+		border-radius: 50%;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		flex-shrink: 0;
+	}
+
+	.compare-footer {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		padding-top: 16px;
+		border-top: 1px solid var(--ra-border);
+		font-size: 11px;
+	}
+
+	.verdict-tag { color: var(--ra-success); font-weight: 700; }
+
+	.compare-btn {
+		color: var(--ra-accent);
+		text-decoration: none;
+		font-weight: 700;
+	}
+
+	/* 3. ORIGINAL VS FAKE BANNER */
+	.authenticity-banner {
+		display: grid;
+		grid-template-columns: 55% 45%;
+		gap: 40px;
+		align-items: center;
+	}
+
+	.auth-pill {
+		font-size: 10px;
+		font-weight: 800;
+		color: #fbbf24;
+		letter-spacing: 0.08em;
+		margin-bottom: 8px;
+		display: block;
+	}
+
+	.auth-title {
+		font-size: 2rem;
+		font-weight: 900;
+		line-height: 1.2;
+		margin: 0 0 16px;
+	}
+
+	.auth-desc {
+		font-size: 13px;
+		line-height: 1.6;
+		color: var(--ra-text-muted);
+		margin-bottom: 24px;
+	}
+
+	.auth-checkpoints {
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+	}
+
+	.checkpoint-item {
+		display: flex;
+		gap: 14px;
+		align-items: flex-start;
+	}
+
+	.cp-icon { font-size: 1.3rem; }
+	.checkpoint-item strong { font-size: 13px; display: block; margin-bottom: 2px; }
+	.checkpoint-item p { font-size: 12px; color: var(--ra-text-muted); margin: 0; }
+
+	.auth-badge-box {
+		background: var(--ra-surface);
+		border-radius: 12px;
+		padding: 24px;
+		border: 1px solid var(--ra-border);
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+	}
+
+	.box-real, .box-fake {
+		padding: 16px;
+		border-radius: 8px;
+	}
+
+	.box-real {
+		background: rgba(16, 185, 129, 0.08);
+		border: 1px solid rgba(16, 185, 129, 0.3);
+	}
+
+	.box-fake {
+		background: rgba(239, 68, 68, 0.08);
+		border: 1px solid rgba(239, 68, 68, 0.3);
+	}
+
+	.status-real { font-size: 11px; font-weight: 800; color: var(--ra-success); }
+	.status-fake { font-size: 11px; font-weight: 800; color: var(--ra-danger); }
+	.auth-badge-box h4 { font-size: 14px; margin: 4px 0 8px; }
+	.auth-badge-box ul { padding-left: 18px; margin: 0; font-size: 11px; color: var(--ra-text-muted); }
+
+	/* 4. REVIEWS GRID */
+	.filter-pills {
+		display: flex;
+		gap: 8px;
+		overflow-x: auto;
+	}
+
+	.f-pill {
+		background: var(--ra-surface);
+		border: 1px solid var(--ra-border);
+		color: var(--ra-text-muted);
+		padding: 6px 14px;
+		border-radius: 20px;
+		font-size: 12px;
+		font-weight: 600;
+		cursor: pointer;
 		white-space: nowrap;
 	}
 
-	.research-grid {
+	.f-pill.active {
+		background: var(--ra-accent);
+		color: #fff;
+		border-color: var(--ra-accent);
+	}
+
+	.reviews-grid {
 		display: grid;
 		grid-template-columns: repeat(4, 1fr);
 		gap: 20px;
 	}
 
-	.research-card {
-		background: var(--qe-surface);
-		border-radius: 10px;
+	.product-review-card {
+		background: var(--ra-surface);
+		border-radius: 12px;
+		border: 1px solid var(--ra-border);
 		overflow: hidden;
 		display: flex;
 		flex-direction: column;
 		transition: transform 0.2s;
 	}
 
-	.research-card:hover {
-		transform: translateY(-2px);
-	}
+	.product-review-card:hover { transform: translateY(-2px); }
 
-	.card-thumb {
-		height: 190px;
-		width: 100%;
-		overflow: hidden;
-		background: #091728;
-	}
-
-	.card-thumb img {
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-	}
-
-	.placeholder-thumb {
+	.p-thumb-area {
+		height: 160px;
+		background: #070d1e;
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		background: linear-gradient(135deg, #10223A, #1688F8);
+		position: relative;
 	}
 
-	.thumb-icon {
-		font-size: 2.5rem;
+	.p-icon { font-size: 3.5rem; }
+
+	.p-badge-tag {
+		position: absolute;
+		top: 10px;
+		right: 10px;
+		background: rgba(58, 134, 255, 0.9);
+		color: #fff;
+		font-size: 9px;
+		font-weight: 800;
+		padding: 2px 6px;
+		border-radius: 4px;
+		text-transform: uppercase;
 	}
 
-	.card-body {
+	.p-details {
 		padding: 18px;
 		display: flex;
 		flex-direction: column;
 		flex-grow: 1;
 	}
 
-	.card-category-pill {
-		align-self: flex-start;
-		font-size: 10px;
-		font-weight: 700;
-		text-transform: uppercase;
-		color: var(--qe-accent);
-		background: rgba(22, 136, 248, 0.12);
-		border-radius: 4px;
-		padding: 2px 8px;
-		margin-bottom: 10px;
+	.p-meta-top {
+		display: flex;
+		justify-content: space-between;
+		font-size: 11px;
+		margin-bottom: 8px;
 	}
 
-	.card-title-link {
-		text-decoration: none;
-		color: inherit;
-	}
+	.p-cat { color: var(--ra-accent); font-weight: 700; text-transform: uppercase; font-size: 10px; }
+	.p-score { font-weight: 800; color: #fbbf24; }
 
-	.card-title {
-		font-size: 15px;
-		font-weight: 700;
+	.p-title {
+		font-size: 14px;
+		font-weight: 800;
 		line-height: 1.35;
 		margin: 0 0 8px;
-		display: -webkit-box;
-		-webkit-line-clamp: 3;
-		-webkit-box-orient: vertical;
-		overflow: hidden;
 	}
 
-	.card-summary {
-		font-size: 12px;
+	.p-summary {
+		font-size: 11px;
+		color: var(--ra-text-muted);
 		line-height: 1.5;
-		color: var(--qe-text-secondary);
 		margin: 0 0 16px;
-		display: -webkit-box;
-		-webkit-line-clamp: 2;
-		-webkit-box-orient: vertical;
-		overflow: hidden;
 		flex-grow: 1;
 	}
 
-	.card-meta {
-		display: flex;
-		justify-content: space-between;
-		font-size: 11px;
-		color: var(--qe-text-muted);
+	.p-affiliate-box {
+		border-top: 1px solid var(--ra-border);
 		padding-top: 12px;
 	}
 
-	/* AUTOPSIES */
-	.autopsies-grid {
-		display: grid;
-		grid-template-columns: repeat(3, 1fr);
-		gap: 24px;
-	}
-
-	.autopsy-card {
-		background: var(--qe-surface);
-		border-radius: 10px;
-		padding: 24px;
-		display: flex;
-		flex-direction: column;
-	}
-
-	.autopsy-badge {
-		align-self: flex-start;
-		font-size: 10px;
-		font-weight: 700;
-		text-transform: uppercase;
-		border-radius: 4px;
-		padding: 2px 8px;
-		margin-bottom: 12px;
-	}
-
-	.badge-stopped {
-		background: rgba(229, 72, 77, 0.15);
-		color: var(--qe-negative);
-	}
-
-	.badge-profitable {
-		background: rgba(22, 163, 106, 0.15);
-		color: var(--qe-positive);
-	}
-
-	.autopsy-title {
-		font-size: 1.15rem;
-		font-weight: 700;
-		margin: 0 0 6px;
-	}
-
-	.autopsy-meta {
+	.p-price-row {
 		display: flex;
 		justify-content: space-between;
 		font-size: 11px;
-		color: var(--qe-text-muted);
-		padding-top: 12px;
-		margin-bottom: 16px;
+		margin-bottom: 8px;
 	}
 
-	.autopsy-link {
-		color: var(--qe-accent);
-		font-size: 12px;
-		font-weight: 600;
-		text-decoration: none;
-		margin-top: auto;
-	}
+	.p-label { color: var(--ra-text-muted); }
+	.p-price-val { font-weight: 800; color: var(--ra-success); font-family: monospace; font-size: 13px; }
 
-	/* METHODOLOGY */
-	.methodology-card {
-		background: linear-gradient(135deg, #10223A, #0A1C33);
-		border-radius: 12px;
-		padding: 44px;
-		display: grid;
-		grid-template-columns: 50% 50%;
-		gap: 36px;
-		align-items: center;
-	}
-
-	.method-title {
-		font-size: 1.6rem;
-		font-weight: 800;
-		line-height: 1.25;
-		margin: 0 0 12px;
-	}
-
-	.method-desc {
-		font-size: 13px;
-		color: var(--qe-text-secondary);
-		line-height: 1.6;
-		margin: 0;
-	}
-
-	.method-steps {
+	.p-btn-row {
 		display: flex;
-		align-items: center;
-		justify-content: space-between;
+		gap: 6px;
 	}
 
-	.step-box {
+	.btn-store {
+		flex: 1;
 		text-align: center;
-	}
-
-	.step-num {
-		width: 36px;
-		height: 36px;
-		background: var(--qe-accent);
-		color: #ffffff;
-		border-radius: 50%;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		font-size: 13px;
-		font-weight: 800;
-		margin: 0 auto 8px;
-		box-shadow: 0 4px 10px rgba(22, 136, 248, 0.4);
-	}
-
-	.step-name {
+		padding: 6px;
+		border-radius: 4px;
 		font-size: 11px;
-		font-weight: 600;
-		color: var(--qe-text-primary);
+		font-weight: 700;
+		text-decoration: none;
 	}
 
-	.step-arrow {
-		color: var(--qe-text-muted);
-		font-size: 14px;
-	}
+	.btn-amazon { background: #ff9900; color: #111; }
+	.btn-jumia { background: #f68b1e; color: #fff; }
 
-	/* NEWSLETTER */
-	.newsletter-row {
+	/* 5. NEWSLETTER */
+	.newsletter-box {
+		background: var(--ra-surface);
+		border-radius: 12px;
+		border: 1px solid var(--ra-border);
+		padding: 40px;
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
-		padding: 24px 0;
-		gap: 24px;
+		gap: 32px;
 	}
 
-	.nl-info {
-		display: flex;
-		align-items: center;
-		gap: 16px;
+	.nl-pill {
+		font-size: 10px;
+		font-weight: 800;
+		color: var(--ra-accent);
+		letter-spacing: 0.08em;
 	}
 
-	.nl-icon {
-		font-size: 1.8rem;
-	}
-
-	.nl-title {
-		font-size: 1.1rem;
-		font-weight: 700;
-		margin: 0 0 2px;
-	}
-
-	.nl-sub {
-		font-size: 12px;
-		color: var(--qe-text-secondary);
-		margin: 0;
-	}
+	.nl-title { font-size: 1.5rem; font-weight: 900; margin: 4px 0 6px; }
+	.nl-desc { font-size: 13px; color: var(--ra-text-muted); margin: 0; }
 
 	.nl-form {
 		display: flex;
 		gap: 10px;
+		max-width: 400px;
 		width: 100%;
-		max-width: 440px;
 	}
 
 	.nl-input {
-		flex-grow: 1;
-		background: var(--qe-bg);
-		border: 1px solid rgba(255, 255, 255, 0.1);
-		border-radius: 6px;
+		flex: 1;
+		background: #0b132b;
+		border: 1px solid var(--ra-border);
+		color: #fff;
 		padding: 10px 14px;
+		border-radius: 6px;
 		font-size: 13px;
-		color: #ffffff;
 		outline: none;
 	}
 
-	.nl-input:focus {
-		border-color: var(--qe-accent);
+	.nl-btn {
+		background: var(--ra-accent);
+		color: #fff;
+		border: none;
+		font-weight: 700;
+		padding: 10px 18px;
+		border-radius: 6px;
+		cursor: pointer;
 	}
 
 	/* RESPONSIVE */
 	@media (max-width: 1024px) {
-		.hero-grid {
-			grid-template-columns: 1fr;
-			gap: 36px;
-		}
-		.research-grid {
-			grid-template-columns: repeat(2, 1fr);
-		}
-		.methodology-card {
-			grid-template-columns: 1fr;
-		}
-	}
-
-	@media (max-width: 768px) {
-		.hero-metrics {
-			grid-template-columns: repeat(2, 1fr);
-		}
-		.autopsies-grid {
-			grid-template-columns: 1fr;
-		}
-		.newsletter-row {
-			flex-direction: column;
-			align-items: flex-start;
-		}
-		.nl-form {
-			max-width: 100%;
-		}
+		.showdown-card { grid-template-columns: 1fr; }
+		.compare-grid { grid-template-columns: 1fr; }
+		.authenticity-banner { grid-template-columns: 1fr; }
+		.reviews-grid { grid-template-columns: repeat(2, 1fr); }
 	}
 
 	@media (max-width: 640px) {
-		.research-grid {
-			grid-template-columns: 1fr;
-		}
-		.method-steps {
-			flex-direction: column;
-			gap: 12px;
-		}
-		.step-arrow {
-			transform: rotate(90deg);
-		}
+		.reviews-grid { grid-template-columns: 1fr; }
+		.newsletter-box { flex-direction: column; text-align: center; }
+		.nl-form { max-width: 100%; }
+		.spec-duel-box { flex-direction: column; }
 	}
 </style>
