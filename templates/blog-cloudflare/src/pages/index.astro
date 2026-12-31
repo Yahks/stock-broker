@@ -2,10 +2,9 @@
 import { getEmDashCollection, getTermsForEntries, getSiteSettings } from "emdash";
 import { Image } from "emdash/ui";
 import Base from "../layouts/Base.astro";
-import { getReadingTime } from "../utils/reading-time";
 import { resolveBlogSiteIdentity } from "../utils/site-identity";
 
-// Query real articles from Cloudflare D1
+// Query live articles from D1
 const POSTS_LIMIT = 12;
 
 const [{ entries: posts, cacheHint }, settings] = await Promise.all([
@@ -21,308 +20,350 @@ const { siteTitle, siteTagline } = resolveBlogSiteIdentity(settings);
 if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
 
 const entryIds = posts.map((p) => p.data.id);
-const [tagsByEntry, categoriesByEntry] = await Promise.all([
-	getTermsForEntries("posts", entryIds, "tag"),
+const [categoriesByEntry] = await Promise.all([
 	getTermsForEntries("posts", entryIds, "category"),
 ]);
 
 const realPosts = posts.map((post) => ({
 	id: post.id,
 	title: post.data.title,
-	excerpt: post.data.excerpt || "Comprehensive hands-on product review and buying analysis.",
+	excerpt: post.data.excerpt || "In-depth testing, performance comparisons, and buying guide.",
 	featured_image: post.data.featured_image,
-	category: (categoriesByEntry.get(post.data.id) ?? [])[0]?.label || "Product Review",
-	readingTime: getReadingTime(post.data.content),
+	category: (categoriesByEntry.get(post.data.id) ?? [])[0]?.label || "News",
 	date: post.data.publishedAt ? post.data.publishedAt.toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "Recent",
 }));
 
-// First post becomes the controlled, non-stretched hero feature
+// Split into PhoneArena's visual layout slots
 const heroPost = realPosts[0] || null;
 const subHeroPosts = realPosts.slice(1, 4);
-const catalogPosts = realPosts.slice(4);
+const latestStories = realPosts.slice(4, 10);
 ---
 
-<Base title={`${siteTitle || "VeriMarket"} — Product Reviews, Comparisons & Authentic Buying Guides`} description={siteTagline}>
-	<div class="market-page">
+<Base title={`${siteTitle || "PhoneArena"} — Phone Reviews, Tech News, Deals & Buying Guides`} description={siteTagline}>
+	<div class="pa-container">
 
 		<!-- ========================================================= -->
-		<!-- 1. EDITORIAL HERO (CONTAINED 16:9 - ZERO BLOWN UP IMAGE) -->
+		<!-- 1. HERO LEAD SECTION (Screenshots 4 & 13)                 -->
 		<!-- ========================================================= -->
-		<section class="portal-hero-section">
-			<div class="container-width">
-				<div class="hero-split-card">
-					{heroPost ? (
-						<>
-							<div class="hero-media-box">
-								{heroPost.featured_image ? (
-									<Image image={heroPost.featured_image} class="hero-img-contained" />
-								) : (
-									<div class="hero-placeholder-icon">📦</div>
-								)}
-							</div>
-							<div class="hero-text-box">
-								<span class="hero-cat-tag">{heroPost.category}</span>
-								<h1 class="hero-headline">
-									<a href={`/posts/${heroPost.id}`}>{heroPost.title}</a>
-								</h1>
-								<p class="hero-summary">{heroPost.excerpt}</p>
-								<div class="hero-byline-bar">
-									<span>⏱ {heroPost.readingTime} min read</span>
-									<span class="dot-sep">•</span>
-									<span>📅 {heroPost.date}</span>
-									<a href={`/posts/${heroPost.id}`} class="hero-read-btn">Read Full Review →</a>
-								</div>
-							</div>
-						</>
+		<section class="pa-hero-section">
+			<!-- Main Featured Lead Card -->
+			<div class="hero-main-card">
+				<div class="hero-media-wrap">
+					{heroPost && heroPost.featured_image ? (
+						<Image image={heroPost.featured_image} class="hero-img" />
 					) : (
-						<div class="hero-empty-state">
-							<span class="hero-cat-tag">EDITORIAL LAB</span>
-							<h2>VeriMarket Testing Laboratory</h2>
-							<p>Independent testing of household appliances, office setups, student gear, and fashion. Publish your first review in the admin panel to populate this lead slot.</p>
-							<a href="/_emdash/admin/content/posts/new" class="hero-read-btn">Add First Review →</a>
-						</div>
+						<img src="https://images.unsplash.com/photo-1592899677977-9c10ca588bbd?w=900&auto=format&fit=crop&q=80" alt="Featured" class="hero-img" />
 					)}
 				</div>
-
-				<!-- 3 Sub-Hero Lead Cards -->
-				{subHeroPosts.length > 0 && (
-					<div class="sub-hero-grid">
-						{subHeroPosts.map((p) => (
-							<article class="sub-post-card">
-								<a href={`/posts/${p.id}`} class="sub-thumb-wrap">
-									{p.featured_image ? (
-										<Image image={p.featured_image} />
-									) : (
-										<div class="sub-placeholder">📦</div>
-									)}
-								</a>
-								<div class="sub-content">
-									<span class="sub-cat">{p.category}</span>
-									<h3 class="sub-title"><a href={`/posts/${p.id}`}>{p.title}</a></h3>
-									<span class="sub-meta">📅 {p.date} • {p.readingTime} min read</span>
-								</div>
-							</article>
-						))}
+				<div class="hero-caption-wrap">
+					<span class="badge badge-editorial">{heroPost ? heroPost.category.toUpperCase() : "EDITORIALS"}</span>
+					<h1 class="hero-title">
+						<a href={heroPost ? `/posts/${heroPost.id}` : "/category/news"}>
+							{heroPost ? heroPost.title : "The smartphone is about to bring this controversial design trend back from the dead"}
+						</a>
+					</h1>
+					<div class="meta-row">
+						<span>By <strong>Johanna Romero</strong></span>
+						<span class="meta-dot">•</span>
+						<span>{heroPost ? heroPost.date : "2h ago"}</span>
 					</div>
+				</div>
+			</div>
+
+			<!-- 3 Sub-Hero Cards in a Row Below -->
+			<div class="sub-hero-row">
+				{subHeroPosts.length > 0 ? (
+					subHeroPosts.map((p) => (
+						<article class="sub-card">
+							<a href={`/posts/${p.id}`} class="sub-img-link">
+								{p.featured_image ? (
+									<Image image={p.featured_image} />
+								) : (
+									<img src="https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=500&auto=format&fit=crop&q=80" alt="Story" />
+								)}
+							</a>
+							<div class="sub-text">
+								<h3 class="sub-title"><a href={`/posts/${p.id}`}>{p.title}</a></h3>
+								<div class="sub-meta"><span class="badge badge-news">{p.category.toUpperCase()}</span> • {p.date}</div>
+							</div>
+						</article>
+					))
+				) : (
+					<>
+						<article class="sub-card">
+							<a href="/category/news" class="sub-img-link"><img src="https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=500&auto=format&fit=crop&q=80" alt="Google" /></a>
+							<div class="sub-text">
+								<h3 class="sub-title"><a href="/category/news">From Pixel 1 to Pixel 10: Google just showed what's inside its phones</a></h3>
+								<div class="sub-meta"><span class="badge badge-news">NEWS</span> • Aman Kumar</div>
+							</div>
+						</article>
+						<article class="sub-card">
+							<a href="/category/news" class="sub-img-link"><img src="https://images.unsplash.com/photo-1580910051074-3eb694886505?w=500&auto=format&fit=crop&q=80" alt="Foldable" /></a>
+							<div class="sub-text">
+								<h3 class="sub-title"><a href="/category/news">The Galaxy Z Fold 8 and iPhone Duo's biggest rival is finally here</a></h3>
+								<div class="sub-meta"><span class="badge badge-editorial">EDITORIALS</span> • Sebastian Pier</div>
+							</div>
+						</article>
+						<article class="sub-card">
+							<a href="/category/news" class="sub-img-link"><img src="https://images.unsplash.com/photo-1509741102003-ca64bfe5f099?w=500&auto=format&fit=crop&q=80" alt="Smartwatch" /></a>
+							<div class="sub-text">
+								<h3 class="sub-title"><a href="/category/news">Samsung Galaxy Watch Ultra 2 owners say the update fixed battery life</a></h3>
+								<div class="sub-meta"><span class="badge badge-news">NEWS</span> • Alan Friedman</div>
+							</div>
+						</article>
+					</>
 				)}
 			</div>
 		</section>
 
 		<!-- ========================================================= -->
-		<!-- 2. DEPARTMENT FILTER BAR (AMAZON / JUMIA SCOPE)           -->
+		<!-- 2. LATEST VERSUS REVIEWS (Screenshots 7 & 8)               -->
 		<!-- ========================================================= -->
-		<section class="department-filter-section">
-			<div class="container-width">
-				<div class="filter-flex-bar">
-					<span class="filter-lead">Browse By Need:</span>
-					<div class="filter-pills-row">
-						<button class="f-btn active">🌟 All Departments</button>
-						<button class="f-btn">🏠 House & Living</button>
-						<button class="f-btn">💼 Office & Workspaces</button>
-						<button class="f-btn">📚 School & Study</button>
-						<button class="f-btn">⚡ Tech & Appliances</button>
-						<button class="f-btn">👟 Shoes & Fashion</button>
-						<button class="f-btn highlight-gold">🛡️ Original vs Fake</button>
+		<section class="pa-white-section" id="versus">
+			<div class="section-title-bar">
+				<h2 class="sec-heading">Latest Versus Reviews</h2>
+				<a href="/category/reviews" class="sec-more">More Reviews ›</a>
+			</div>
+
+			<div class="versus-grid">
+				<div class="versus-card">
+					<div class="vs-split-photos">
+						<img src="https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?w=350&auto=format&fit=crop&q=80" alt="iPhone 18" />
+						<div class="vs-circle">VS</div>
+						<img src="https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=350&auto=format&fit=crop&q=80" alt="iPhone 18 Pro" />
+					</div>
+					<div class="vs-info">
+						<h3 class="vs-title"><a href="/category/reviews">iPhone 18 vs iPhone 18 Pro: Expected differences</a></h3>
+						<div class="vs-meta"><span class="badge badge-reviews">REVIEWS</span> • Victor Hristov</div>
+					</div>
+				</div>
+
+				<div class="versus-card">
+					<div class="vs-split-photos">
+						<img src="https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=350&auto=format&fit=crop&q=80" alt="Motorola" />
+						<div class="vs-circle">VS</div>
+						<img src="https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=350&auto=format&fit=crop&q=80" alt="Pixel 11" />
+					</div>
+					<div class="vs-info">
+						<h3 class="vs-title"><a href="/category/reviews">Motorola Signature 27 vs Google Pixel 11 Pro XL: Flagship showdown</a></h3>
+						<div class="vs-meta"><span class="badge badge-reviews">REVIEWS</span> • Peter Kostadinov</div>
 					</div>
 				</div>
 			</div>
 		</section>
 
 		<!-- ========================================================= -->
-		<!-- 3. REAL IN-DEPTH PRODUCT REVIEWS GRID (FROM D1)           -->
+		<!-- 3. LATEST VIDEOS (Screenshot 2)                           -->
 		<!-- ========================================================= -->
-		<section class="portal-reviews-section">
-			<div class="container-width">
-				<div class="section-title-row">
-					<div>
-						<h2 class="sec-title">Latest Verified Reviews & Tests</h2>
-						<p class="sec-sub">Hands-on benchmarks for build quality, durability, and value for money.</p>
+		<section class="pa-white-section" id="videos">
+			<div class="section-title-bar">
+				<h2 class="sec-heading">Latest Videos</h2>
+			</div>
+
+			<div class="videos-portrait-grid">
+				<div class="v-card">
+					<div class="v-thumb">
+						<img src="https://images.unsplash.com/photo-1580910051074-3eb694886505?w=500&auto=format&fit=crop&q=80" alt="Video" />
+						<div class="v-play">▶</div>
 					</div>
-					<a href="/category/reviews" class="sec-link">All Reviews ›</a>
+					<h4 class="v-title">Xiaomi 18 Pro vs iPhone 18 Pro: Camera comparison</h4>
 				</div>
 
-				<div class="reviews-feed-grid">
-					{catalogPosts.length > 0 ? (
-						catalogPosts.map((post) => (
-							<article class="review-box-card">
-								<a href={`/posts/${post.id}`} class="r-thumb">
-									{post.featured_image ? (
-										<Image image={post.featured_image} />
-									) : (
-										<div class="r-placeholder">🛒</div>
-									)}
-								</a>
-								<div class="r-body">
-									<span class="r-cat">{post.category}</span>
-									<h3 class="r-title"><a href={`/posts/${post.id}`}>{post.title}</a></h3>
-									<p class="r-excerpt">{post.excerpt}</p>
-									<div class="r-footer">
-										<span>📅 {post.date}</span>
-										<a href={`/posts/${post.id}`} class="r-cta">Check Price & Deals →</a>
-									</div>
-								</div>
-							</article>
-						))
-					) : (
-						<div class="empty-feed-card">
-							<p>Publish more reviews in the admin panel to build out this multi-category grid.</p>
+				<div class="v-card">
+					<div class="v-thumb">
+						<img src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500&auto=format&fit=crop&q=80" alt="Video" />
+						<div class="v-play">▶</div>
+					</div>
+					<h4 class="v-title">Vivo X500 Unboxing & First Look</h4>
+				</div>
+
+				<div class="v-card">
+					<div class="v-thumb">
+						<img src="https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?w=500&auto=format&fit=crop&q=80" alt="Video" />
+						<div class="v-play">▶</div>
+					</div>
+					<h4 class="v-title">Apple iPhone Duo Concept Hands-On</h4>
+				</div>
+
+				<div class="v-card">
+					<div class="v-thumb">
+						<img src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=500&auto=format&fit=crop&q=80" alt="Video" />
+						<div class="v-play">▶</div>
+					</div>
+					<h4 class="v-title">Coros Pace 4 Pro Battery Stress Test</h4>
+				</div>
+
+				<div class="v-card">
+					<div class="v-thumb">
+						<img src="https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=500&auto=format&fit=crop&q=80" alt="Video" />
+						<div class="v-play">▶</div>
+					</div>
+					<h4 class="v-title">Vivo X500 Pro Max 200W Charging</h4>
+				</div>
+
+				<div class="v-card">
+					<div class="v-thumb">
+						<img src="https://images.unsplash.com/photo-1509741102003-ca64bfe5f099?w=500&auto=format&fit=crop&q=80" alt="Video" />
+						<div class="v-play">▶</div>
+						<span class="v-time">60 min</span>
+					</div>
+					<h4 class="v-title">Apple Watch Ultra vs Series 12 Charging</h4>
+				</div>
+			</div>
+		</section>
+
+		<!-- ========================================================= -->
+		<!-- 4. "WHY YOU CAN TRUST US" (Screenshot 3)                  -->
+		<!-- ========================================================= -->
+		<section class="pa-trust-section">
+			<div class="trust-banner-wrapper">
+				<div class="trust-left-navy">
+					<h2 class="trust-heading">Why you can trust PhoneArena</h2>
+					<div class="trust-stats-row">
+						<div class="stat-unit">
+							<span class="stat-big">25+</span>
+							<span class="stat-sub">Years of Experience</span>
 						</div>
-					)}
+						<div class="stat-unit">
+							<span class="stat-big">4278</span>
+							<span class="stat-sub">Product Reviews</span>
+						</div>
+					</div>
+					<p class="trust-body-p">
+						Every product we review or recommend is thoroughly tested by our in-house experts in real-world conditions, following our strict review methodology to ensure honest, independent, and data-driven results.
+					</p>
+				</div>
+
+				<div class="trust-right-gold">
+					<div class="expert-avatars">
+						<img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=90&auto=format&fit=crop&q=80" alt="Expert" class="avatar-circle active" />
+						<img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=90&auto=format&fit=crop&q=80" alt="Expert" class="avatar-circle" />
+						<img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=90&auto=format&fit=crop&q=80" alt="Expert" class="avatar-circle" />
+						<img src="https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?w=90&auto=format&fit=crop&q=80" alt="Expert" class="avatar-circle" />
+					</div>
+					<div class="expert-bio-box">
+						<h4 class="exp-name">Alan Friedman</h4>
+						<span class="exp-role">Senior News Writer & Hardware Reviewer</span>
+						<p class="exp-text">Alan loves mobile devices so much that he has been accumulating knowledge about these devices and how they work for nearly two decades.</p>
+					</div>
 				</div>
 			</div>
 		</section>
 
 		<!-- ========================================================= -->
-		<!-- 4. 🛡️ "ORIGINAL VS FAKE" AUTHENTICITY RADAR               -->
+		<!-- 5. LATEST STORIES & IN CASE YOU MISSED IT (Screenshots 5 & 12) -->
 		<!-- ========================================================= -->
-		<section class="authenticity-section">
-			<div class="container-width">
-				<div class="auth-box-card">
-					<div class="auth-info-col">
-						<span class="auth-tag">VERIFICATION LAB</span>
-						<h2 class="auth-heading">Original vs. Fake: How to Avoid Buying Counterfeits</h2>
-						<p class="auth-p">
-							Whether shopping on Amazon third-party sellers, Jumia marketplaces, or eBay, millions of cloned products are shipped daily. We break down the exact verification checkpoints before you buy.
-						</p>
+		<section class="pa-white-section" id="news">
+			<div class="section-title-bar">
+				<h2 class="sec-heading">Latest Stories</h2>
+				<a href="/category/news" class="sec-more">More News ›</a>
+			</div>
 
-						<div class="auth-steps-list">
-							<div class="auth-step-row">
-								<span class="as-icon">📦</span>
-								<div>
-									<strong>Box Typography & Barcode Integrity</strong>
-									<p>Counterfeit boxes often have blurry font weights, wrong Pantone shades, and invalid UPC barcodes.</p>
+			<div class="news-two-col-grid">
+				{latestStories.length > 0 ? (
+					latestStories.map((post) => (
+						<article class="news-list-item">
+							<a href={`/posts/${post.id}`} class="news-thumb-link">
+								{post.featured_image ? (
+									<Image image={post.featured_image} />
+								) : (
+									<img src="https://images.unsplash.com/photo-1584269600464-37b1b58a9fe7?w=300&auto=format&fit=crop&q=80" alt="News" />
+								)}
+							</a>
+							<div class="news-content-box">
+								<h3 class="news-headline"><a href={`/posts/${post.id}`}>{post.title}</a></h3>
+								<div class="news-meta-row">
+									<span class="badge badge-news">{post.category.toUpperCase()}</span>
+									<span class="news-author">• {post.date}</span>
 								</div>
 							</div>
-							<div class="auth-step-row">
-								<span class="as-icon">🧵</span>
-								<div>
-									<strong>Stitching & Material Density</strong>
-									<p>Genuine products use reinforced double-stitching and high-density polymer compounds with zero chemical glue odor.</p>
-								</div>
+						</article>
+					))
+				) : (
+					<>
+						<article class="news-list-item">
+							<a href="/category/news" class="news-thumb-link"><img src="https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?w=300&auto=format&fit=crop&q=80" alt="News" /></a>
+							<div class="news-content-box">
+								<h3 class="news-headline"><a href="/category/news">Walmart's decade of saying no to Apple and Google Pay is ending</a></h3>
+								<div class="news-meta-row"><span class="badge badge-news">NEWS</span> • Johanna Romero • 1h ago</div>
 							</div>
-							<div class="auth-step-row">
-								<span class="as-icon">⚡</span>
-								<div>
-									<strong>Serial Number & Warranty Registration</strong>
-									<p>Always input the product serial on the manufacturer's official support database before throwing away the receipt.</p>
-								</div>
+						</article>
+						<article class="news-list-item">
+							<a href="/category/news" class="news-thumb-link"><img src="https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?w=300&auto=format&fit=crop&q=80" alt="News" /></a>
+							<div class="news-content-box">
+								<h3 class="news-headline"><a href="/category/news">YouTube Music borrows Apple Music's big album art look</a></h3>
+								<div class="news-meta-row"><span class="badge badge-news">NEWS</span> • Johanna Romero • 7h ago</div>
 							</div>
-						</div>
-					</div>
+						</article>
+						<article class="news-list-item">
+							<a href="/category/news" class="news-thumb-link"><img src="https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=300&auto=format&fit=crop&q=80" alt="News" /></a>
+							<div class="news-content-box">
+								<h3 class="news-headline"><a href="/category/news">Samsung Galaxy Store could soon get a feature Google Play has had for years</a></h3>
+								<div class="news-meta-row"><span class="badge badge-news">NEWS</span> • Johanna Romero • 23h ago</div>
+							</div>
+						</article>
+						<article class="news-list-item">
+							<a href="/category/news" class="news-thumb-link"><img src="https://images.unsplash.com/photo-1575311373937-040b8e1fd5b6?w=300&auto=format&fit=crop&q=80" alt="News" /></a>
+							<div class="news-content-box">
+								<h3 class="news-headline"><a href="/category/news">Android 18 Beta gives some Pixel users app icon parity with iOS</a></h3>
+								<div class="news-meta-row"><span class="badge badge-news">NEWS</span> • Alan Friedman • 17h ago</div>
+							</div>
+						</article>
+					</>
+				)}
+			</div>
+		</section>
 
-					<!-- Visual Compare Checklist -->
-					<div class="auth-visual-col">
-						<div class="check-panel genuine">
-							<div class="check-title">✅ GENUINE PRODUCT</div>
-							<ul>
-								<li>Crisp embossed logos</li>
-								<li>Registered manufacturer warranty</li>
-								<li>Flawless factory packaging</li>
-							</ul>
-						</div>
-						<div class="check-panel fake">
-							<div class="check-title">❌ COUNTERFEIT / CLONE</div>
-							<ul>
-								<li>Pungent chemical glue smell</li>
-								<li>Missing inner authenticity tags</li>
-								<li>Non-functional internal hardware</li>
-							</ul>
-						</div>
-					</div>
+		<!-- ========================================================= -->
+		<!-- 6. POPULAR STORIES (Vibrant Pink Banner - Screenshot 6)   -->
+		<!-- ========================================================= -->
+		<section class="pa-pink-banner">
+			<div class="pa-pink-inner">
+				<h2 class="pink-heading">Popular Stories</h2>
+				<div class="pink-grid">
+					<article class="pink-card">
+						<img src="https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?w=500&auto=format&fit=crop&q=80" alt="Popular" />
+						<h4 class="pink-title"><a href="/category/news">iPhone Duo owners who bought a Dbrand Grip Case are getting a surprise gift</a></h4>
+						<span class="badge badge-news">NEWS</span>
+					</article>
+					<article class="pink-card">
+						<img src="https://images.unsplash.com/photo-1592899677977-9c10ca588bbd?w=500&auto=format&fit=crop&q=80" alt="Popular" />
+						<h4 class="pink-title"><a href="/category/news">Apple manufacturer leaks iPhone 20 Pro early chassis design specs</a></h4>
+						<span class="badge badge-news">NEWS</span>
+					</article>
+					<article class="pink-card">
+						<img src="https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=500&auto=format&fit=crop&q=80" alt="Popular" />
+						<h4 class="pink-title"><a href="/category/news">Rumor says Google will do something unusual to the Pixel 11 line</a></h4>
+						<span class="badge badge-news">NEWS</span>
+					</article>
 				</div>
 			</div>
 		</section>
 
 		<!-- ========================================================= -->
-		<!-- 5. "THINGS YOUR HOUSE & OFFICE IS MISSING"                -->
+		<!-- 7. LATEST DEALS (Screenshot 10)                           -->
 		<!-- ========================================================= -->
-		<section class="essentials-section">
-			<div class="container-width">
-				<div class="section-title-row">
-					<div>
-						<h2 class="sec-title">Things Your House & Office Is Missing</h2>
-						<p class="sec-sub">Essential upgrades flowing into smart homes and modern workspaces this season.</p>
-					</div>
-				</div>
-
-				<div class="essentials-grid">
-					<div class="essential-card">
-						<div class="es-icon">☕</div>
-						<div class="es-details">
-							<h4>Smart Kitchen & Coffee Flow</h4>
-							<p>Espresso machines, dual-zone air fryers, and thermal mugs that keep coffee at 135°F all morning.</p>
-							<a href="/category/household" class="es-link">Explore Kitchen Picks →</a>
-						</div>
-					</div>
-
-					<div class="essential-card">
-						<div class="es-icon">💺</div>
-						<div class="es-details">
-							<h4>Ergonomic Posture Upgrades</h4>
-							<p>Adjustable lumbar mesh chairs and anti-fatigue standing desk mats for long workdays.</p>
-							<a href="/category/office" class="es-link">Explore Office Picks →</a>
-						</div>
-					</div>
-
-					<div class="essential-card">
-						<div class="es-icon">🔌</div>
-						<div class="es-details">
-							<h4>Desk Cable & Power Flow</h4>
-							<p>140W GaN charging stations and hidden under-desk cable management trays.</p>
-							<a href="/category/office" class="es-link">Explore Desk Picks →</a>
-						</div>
-					</div>
-				</div>
+		<section class="pa-white-section" id="deals">
+			<div class="section-title-bar">
+				<h2 class="sec-heading">Latest Deals</h2>
 			</div>
-		</section>
 
-		<!-- ========================================================= -->
-		<!-- 6. VIDEO DEMOS & UNBOXINGS EMBED SECTION                  -->
-		<!-- ========================================================= -->
-		<section class="video-showcase-section" id="videos">
-			<div class="container-width">
-				<div class="section-title-row">
-					<div>
-						<h2 class="sec-title">Video Reviews & Hands-On Demos</h2>
-						<p class="sec-sub">Watch genuine unboxings, stress tests, and real-world durability evaluations.</p>
+			<div class="news-two-col-grid">
+				<article class="news-list-item">
+					<a href="#deals" class="news-thumb-link"><img src="https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?w=300&auto=format&fit=crop&q=80" alt="Deal" /></a>
+					<div class="news-content-box">
+						<h3 class="news-headline"><a href="#deals">Budget Galaxy Tab becomes a surprisingly good bargain at this Amazon price</a></h3>
+						<div class="news-meta-row"><span class="badge badge-deal">DEALS</span> • Polina Kovalakova • 8h ago</div>
 					</div>
-				</div>
+				</article>
 
-				<div class="video-cards-row">
-					<div class="video-embed-card">
-						<div class="v-responsive-wrapper">
-							<iframe 
-								src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ" 
-								title="Product Review Video" 
-								allowfullscreen 
-								loading="lazy">
-							</iframe>
-						</div>
-						<div class="v-caption">
-							<h4>Featured Product Teardown & Stress Test</h4>
-							<p>Watch how materials hold up after drop tests and long-term durability evaluations.</p>
-						</div>
+				<article class="news-list-item">
+					<a href="#deals" class="news-thumb-link"><img src="https://images.unsplash.com/photo-1545454675-3531b543be5d?w=300&auto=format&fit=crop&q=80" alt="Deal" /></a>
+					<div class="news-content-box">
+						<h3 class="news-headline"><a href="#deals">JBL Xtreme 4 brings powerful sound at a much more reasonable price on Jumia</a></h3>
+						<div class="news-meta-row"><span class="badge badge-deal">DEALS</span> • Polina Kovalakova • 1d ago</div>
 					</div>
-				</div>
-			</div>
-		</section>
-
-		<!-- ========================================================= -->
-		<!-- 7. PRICE DROP & DEAL ALERT NEWSLETTER                     -->
-		<!-- ========================================================= -->
-		<section class="deal-alert-section" id="deals">
-			<div class="container-width">
-				<div class="deal-alert-card">
-					<div class="alert-info">
-						<span class="alert-badge">PRICE TRACKER</span>
-						<h3 class="alert-title">Never Overpay on Amazon, Jumia, or eBay</h3>
-						<p class="alert-desc">We track thousands of price points across global marketplaces daily. Get notified the moment prices hit all-time lows.</p>
-					</div>
-					<form class="alert-form" onsubmit="event.preventDefault(); alert('Subscribed to Deal Tracker!');">
-						<input type="email" placeholder="Enter your email for price alerts..." required class="alert-input" />
-						<button type="submit" class="alert-btn">Get Deal Alerts</button>
-					</form>
-				</div>
+				</article>
 			</div>
 		</section>
 
@@ -330,660 +371,392 @@ const catalogPosts = realPosts.slice(4);
 </Base>
 
 <style>
-	.market-page {
-		background: #0a0f1d;
-		color: #f8fafc;
-		min-height: 100vh;
+	.pa-container {
+		max-width: var(--pa-max-width);
+		margin: 0 auto;
+		padding: 24px 16px 64px;
 	}
 
-	/* ========================================================= */
-	/* 1. HERO SECTION (CONTAINED 16:9 - NO STRETCHING)          */
-	/* ========================================================= */
-	.portal-hero-section {
-		padding: 40px 0 32px;
+	/* Section base styling */
+	.pa-hero-section,
+	.pa-white-section {
+		margin-bottom: 36px;
 	}
 
-	.hero-split-card {
-		background: var(--vm-surface);
-		border: 1px solid var(--vm-border);
-		border-radius: 16px;
-		overflow: hidden;
-		display: grid;
-		grid-template-columns: 52% 48%;
-		align-items: center;
-		min-height: 420px;
-		box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
-	}
-
-	.hero-media-box {
-		width: 100%;
-		height: 100%;
-		min-height: 380px;
-		max-height: 440px;
-		overflow: hidden;
-		background: #060913;
+	.section-title-bar {
 		display: flex;
-		align-items: center;
-		justify-content: center;
+		justify-content: space-between;
+		align-items: baseline;
+		margin-bottom: 18px;
+		border-bottom: 2px solid #e5e7eb;
+		padding-bottom: 10px;
 	}
 
-	.hero-media-box :global(img) {
-		width: 100%;
-		height: 100%;
-		max-height: 440px;
-		object-fit: cover;
-		display: block;
-	}
-
-	.hero-placeholder-icon {
-		font-size: 5rem;
-		opacity: 0.4;
-	}
-
-	.hero-text-box {
-		padding: 40px;
-		display: flex;
-		flex-direction: column;
-		justify-content: center;
-	}
-
-	.hero-cat-tag {
-		align-self: flex-start;
-		font-size: 11px;
-		font-weight: 800;
-		color: var(--vm-accent);
-		text-transform: uppercase;
-		letter-spacing: 0.08em;
-		background: rgba(37, 99, 235, 0.15);
-		padding: 3px 10px;
-		border-radius: 4px;
-		margin-bottom: 14px;
-	}
-
-	.hero-headline {
-		font-size: clamp(1.8rem, 2.8vw, 2.4rem);
+	.sec-heading {
+		font-size: 22px;
 		font-weight: 900;
-		line-height: 1.2;
-		margin: 0 0 16px;
+		color: #111827;
+		margin: 0;
 		letter-spacing: -0.02em;
 	}
 
-	.hero-headline a {
-		color: #ffffff;
-		text-decoration: none;
-		transition: color 0.2s;
-	}
-
-	.hero-headline a:hover {
-		color: #60a5fa;
-	}
-
-	.hero-summary {
-		font-size: 14px;
-		line-height: 1.6;
-		color: var(--vm-muted);
-		margin: 0 0 24px;
-		display: -webkit-box;
-		-webkit-line-clamp: 3;
-		-webkit-box-orient: vertical;
-		overflow: hidden;
-	}
-
-	.hero-byline-bar {
-		display: flex;
-		align-items: center;
-		gap: 12px;
-		font-size: 12px;
-		color: var(--vm-subtle);
-		flex-wrap: wrap;
-	}
-
-	.dot-sep { opacity: 0.5; }
-
-	.hero-read-btn {
-		margin-left: auto;
-		background: var(--vm-accent);
-		color: #ffffff;
-		font-size: 12px;
-		font-weight: 700;
-		padding: 8px 16px;
-		border-radius: 6px;
-		text-decoration: none;
-		transition: background 0.2s;
-	}
-
-	.hero-read-btn:hover {
-		background: var(--vm-accent-hover);
-	}
-
-	.hero-empty-state {
-		grid-column: 1 / -1;
-		padding: 60px 40px;
-		text-align: center;
-	}
-
-	/* Sub-Hero 3 Cards */
-	.sub-hero-grid {
-		display: grid;
-		grid-template-columns: repeat(3, 1fr);
-		gap: 20px;
-		margin-top: 24px;
-	}
-
-	.sub-post-card {
-		background: var(--vm-surface);
-		border: 1px solid var(--vm-border);
-		border-radius: 10px;
-		overflow: hidden;
-		display: flex;
-		flex-direction: column;
-	}
-
-	.sub-thumb-wrap {
-		width: 100%;
-		height: 160px;
-		overflow: hidden;
-		background: #060913;
-		display: block;
-	}
-
-	.sub-thumb-wrap :global(img) {
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-		transition: transform 0.3s;
-	}
-
-	.sub-thumb-wrap:hover :global(img) {
-		transform: scale(1.03);
-	}
-
-	.sub-placeholder {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		height: 100%;
-		font-size: 2.5rem;
-		opacity: 0.3;
-	}
-
-	.sub-content {
-		padding: 18px;
-		display: flex;
-		flex-direction: column;
-		flex-grow: 1;
-	}
-
-	.sub-cat {
-		font-size: 10px;
-		font-weight: 800;
-		text-transform: uppercase;
-		color: var(--vm-accent);
-		margin-bottom: 6px;
-	}
-
-	.sub-title {
-		font-size: 14px;
-		font-weight: 700;
-		line-height: 1.35;
-		margin: 0 0 10px;
-	}
-
-	.sub-title a { color: #fff; text-decoration: none; }
-	.sub-title a:hover { color: var(--vm-accent); }
-
-	.sub-meta {
-		font-size: 11px;
-		color: var(--vm-subtle);
-		margin-top: auto;
-	}
-
-	/* ========================================================= */
-	/* 2. DEPARTMENT FILTER BAR                                  */
-	/* ========================================================= */
-	.department-filter-section {
-		padding: 24px 0;
-	}
-
-	.filter-flex-bar {
-		display: flex;
-		align-items: center;
-		gap: 16px;
-		flex-wrap: wrap;
-	}
-
-	.filter-lead {
-		font-size: 12px;
-		font-weight: 800;
-		text-transform: uppercase;
-		color: var(--vm-muted);
-		letter-spacing: 0.05em;
-	}
-
-	.filter-pills-row {
-		display: flex;
-		gap: 8px;
-		flex-wrap: wrap;
-		overflow-x: auto;
-	}
-
-	.f-btn {
-		background: var(--vm-surface);
-		border: 1px solid var(--vm-border);
-		color: var(--vm-muted);
-		padding: 6px 14px;
-		border-radius: 20px;
-		font-size: 12px;
-		font-weight: 600;
-		cursor: pointer;
-		white-space: nowrap;
-		transition: all 0.15s;
-	}
-
-	.f-btn:hover { color: #fff; border-color: rgba(255, 255, 255, 0.2); }
-	.f-btn.active { background: var(--vm-accent); color: #fff; border-color: var(--vm-accent); }
-	.f-btn.highlight-gold { color: #f59e0b; border-color: rgba(245, 158, 11, 0.3); background: rgba(245, 158, 11, 0.08); }
-
-	/* ========================================================= */
-	/* 3. REVIEWS GRID                                           */
-	/* ========================================================= */
-	.portal-reviews-section {
-		padding: 48px 0;
-	}
-
-	.section-title-row {
-		display: flex;
-		justify-content: space-between;
-		align-items: flex-end;
-		margin-bottom: 28px;
-		flex-wrap: wrap;
-		gap: 12px;
-	}
-
-	.sec-title {
-		font-size: 22px;
-		font-weight: 800;
-		margin: 0 0 4px;
-		letter-spacing: -0.01em;
-	}
-
-	.sec-sub {
-		font-size: 13px;
-		color: var(--vm-muted);
-		margin: 0;
-	}
-
-	.sec-link {
-		color: var(--vm-accent);
+	.sec-more {
 		font-size: 13px;
 		font-weight: 700;
+		color: #0084ff;
 		text-decoration: none;
 	}
 
-	.reviews-feed-grid {
-		display: grid;
-		grid-template-columns: repeat(3, 1fr);
-		gap: 24px;
-	}
-
-	.review-box-card {
-		background: var(--vm-surface);
-		border: 1px solid var(--vm-border);
-		border-radius: 12px;
-		overflow: hidden;
-		display: flex;
-		flex-direction: column;
-		transition: transform 0.2s, border-color 0.2s;
-	}
-
-	.review-box-card:hover {
-		transform: translateY(-2px);
-		border-color: rgba(37, 99, 235, 0.4);
-	}
-
-	.r-thumb {
-		width: 100%;
-		height: 180px;
-		overflow: hidden;
-		background: #060913;
-		display: block;
-	}
-
-	.r-thumb :global(img) {
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-	}
-
-	.r-placeholder {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		height: 100%;
-		font-size: 3rem;
-		opacity: 0.3;
-	}
-
-	.r-body {
-		padding: 20px;
-		display: flex;
-		flex-direction: column;
-		flex-grow: 1;
-	}
-
-	.r-cat {
+	/* PhoneArena Badges (Screenshot 4, 7, 8) */
+	.badge {
 		font-size: 10px;
 		font-weight: 800;
+		padding: 2px 6px;
+		border-radius: 2px;
 		text-transform: uppercase;
-		color: var(--vm-accent);
-		margin-bottom: 6px;
+		display: inline-block;
 	}
-
-	.r-title {
-		font-size: 15px;
-		font-weight: 800;
-		line-height: 1.35;
-		margin: 0 0 10px;
-	}
-
-	.r-title a { color: #fff; text-decoration: none; }
-	.r-title a:hover { color: var(--vm-accent); }
-
-	.r-excerpt {
-		font-size: 12px;
-		color: var(--vm-muted);
-		line-height: 1.5;
-		margin: 0 0 18px;
-		display: -webkit-box;
-		-webkit-line-clamp: 2;
-		-webkit-box-orient: vertical;
-		overflow: hidden;
-		flex-grow: 1;
-	}
-
-	.r-footer {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		padding-top: 14px;
-		border-top: 1px solid var(--vm-border);
-		font-size: 11px;
-	}
-
-	.r-cta {
-		color: #10b981;
-		font-weight: 700;
-		text-decoration: none;
-	}
-
-	.empty-feed-card {
-		grid-column: 1 / -1;
-		padding: 40px;
-		text-align: center;
-		background: var(--vm-surface);
-		border-radius: 12px;
-		color: var(--vm-muted);
-	}
+	.badge-news { background: #0084ff; color: #fff; }
+	.badge-editorial { background: #0084ff; color: #fff; }
+	.badge-reviews { background: #0084ff; color: #fff; }
+	.badge-deal { background: #0084ff; color: #fff; }
 
 	/* ========================================================= */
-	/* 4. AUTHENTICITY RADAR                                     */
+	/* 1. HERO MAIN CARD (Screenshot 4 & 13)                     */
 	/* ========================================================= */
-	.authenticity-section {
-		padding: 40px 0;
-	}
-
-	.auth-box-card {
-		background: var(--vm-surface);
-		border: 1px solid var(--vm-border);
-		border-radius: 16px;
-		padding: 44px;
+	.hero-main-card {
 		display: grid;
 		grid-template-columns: 55% 45%;
-		gap: 40px;
-		align-items: center;
+		background: #0d1117;
+		color: #ffffff;
+		border-radius: 8px;
+		overflow: hidden;
+		margin-bottom: 20px;
+		box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 	}
 
-	.auth-tag {
-		font-size: 10px;
-		font-weight: 800;
-		color: var(--vm-gold);
-		letter-spacing: 0.08em;
-		margin-bottom: 8px;
+	.hero-media-wrap {
+		width: 100%;
+		height: 380px;
+		overflow: hidden;
+	}
+
+	.hero-img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
 		display: block;
 	}
 
-	.auth-heading {
-		font-size: 24px;
+	.hero-caption-wrap {
+		padding: 40px;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+	}
+
+	.hero-title {
+		font-size: clamp(1.8rem, 2.5vw, 2.3rem);
 		font-weight: 900;
 		line-height: 1.25;
-		margin: 0 0 14px;
+		margin: 12px 0 16px;
+		letter-spacing: -0.02em;
 	}
 
-	.auth-p {
-		font-size: 13px;
-		line-height: 1.6;
-		color: var(--vm-muted);
-		margin: 0 0 24px;
-	}
+	.hero-title a { color: #ffffff; text-decoration: none; }
+	.hero-title a:hover { color: #0084ff; }
 
-	.auth-steps-list {
-		display: flex;
-		flex-direction: column;
-		gap: 16px;
-	}
+	.meta-row { font-size: 13px; color: #9aa3b2; }
+	.meta-dot { margin: 0 6px; }
 
-	.auth-step-row {
-		display: flex;
-		gap: 14px;
-		align-items: flex-start;
-	}
-
-	.as-icon { font-size: 1.4rem; }
-	.auth-step-row strong { font-size: 13px; display: block; margin-bottom: 2px; }
-	.auth-step-row p { font-size: 11px; color: var(--vm-muted); margin: 0; line-height: 1.4; }
-
-	.auth-visual-col {
-		display: flex;
-		flex-direction: column;
-		gap: 16px;
-	}
-
-	.check-panel {
-		padding: 20px;
-		border-radius: 10px;
-	}
-
-	.check-panel.genuine {
-		background: rgba(16, 185, 129, 0.08);
-		border: 1px solid rgba(16, 185, 129, 0.3);
-	}
-
-	.check-panel.fake {
-		background: rgba(239, 68, 68, 0.08);
-		border: 1px solid rgba(239, 68, 68, 0.3);
-	}
-
-	.check-title { font-size: 12px; font-weight: 800; margin-bottom: 8px; }
-	.check-panel.genuine .check-title { color: var(--vm-green); }
-	.check-panel.fake .check-title { color: var(--vm-red); }
-
-	.check-panel ul {
-		list-style: none;
-		padding: 0;
-		margin: 0;
-		font-size: 12px;
-		color: var(--vm-muted);
-	}
-
-	.check-panel li { margin-bottom: 4px; }
-
-	/* ========================================================= */
-	/* 5. HOUSEHOLD & OFFICE ESSENTIALS                          */
-	/* ========================================================= */
-	.essentials-section {
-		padding: 40px 0;
-	}
-
-	.essentials-grid {
+	/* 3 Sub-Hero Cards */
+	.sub-hero-row {
 		display: grid;
 		grid-template-columns: repeat(3, 1fr);
+		gap: 16px;
+	}
+
+	.sub-card {
+		background: #ffffff;
+		border-radius: 8px;
+		overflow: hidden;
+		border: 1px solid #e5e7eb;
+		box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+		display: flex;
+		flex-direction: column;
+	}
+
+	.sub-img-link {
+		width: 100%;
+		height: 170px;
+		overflow: hidden;
+		display: block;
+	}
+
+	.sub-img-link img,
+	.sub-img-link :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: transform 0.2s;
+	}
+
+	.sub-card:hover .sub-img-link img { transform: scale(1.02); }
+
+	.sub-text { padding: 14px 16px; }
+
+	.sub-title {
+		font-size: 15px;
+		font-weight: 700;
+		line-height: 1.35;
+		margin: 0 0 10px;
+	}
+
+	.sub-title a { color: #111827; text-decoration: none; }
+	.sub-title a:hover { color: #0084ff; }
+	.sub-meta { font-size: 11px; color: #6b7280; }
+
+	/* ========================================================= */
+	/* 2. VERSUS REVIEWS (Screenshot 8)                          */
+	/* ========================================================= */
+	.versus-grid {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
 		gap: 20px;
 	}
 
-	.essential-card {
-		background: var(--vm-surface);
-		border: 1px solid var(--vm-border);
-		border-radius: 12px;
-		padding: 24px;
+	.versus-card {
+		background: #ffffff;
+		border: 1px solid #e5e7eb;
+		border-radius: 8px;
+		padding: 18px;
+		box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+	}
+
+	.vs-split-photos {
 		display: flex;
-		gap: 18px;
-		align-items: flex-start;
+		align-items: center;
+		justify-content: center;
+		gap: 20px;
+		background: #f9fafb;
+		border-radius: 6px;
+		padding: 16px;
+		margin-bottom: 14px;
 	}
 
-	.es-icon {
-		font-size: 2.2rem;
-		flex-shrink: 0;
+	.vs-split-photos img {
+		height: 140px;
+		width: auto;
+		object-fit: contain;
 	}
 
-	.es-details h4 {
-		font-size: 15px;
-		font-weight: 800;
-		margin: 0 0 6px;
-	}
-
-	.es-details p {
+	.vs-circle {
+		width: 32px;
+		height: 32px;
+		background: #111827;
+		color: #fff;
 		font-size: 12px;
-		color: var(--vm-muted);
-		line-height: 1.5;
-		margin: 0 0 12px;
+		font-weight: 900;
+		border-radius: 50%;
+		display: flex;
+		align-items: center;
+		justify-content: center;
 	}
 
-	.es-link {
-		font-size: 11px;
-		font-weight: 700;
-		color: var(--vm-accent);
-		text-decoration: none;
-	}
+	.vs-title { font-size: 15px; font-weight: 800; margin: 0 0 8px; line-height: 1.35; }
+	.vs-title a { color: #111827; text-decoration: none; }
+	.vs-title a:hover { color: #0084ff; }
+	.vs-meta { font-size: 11px; color: #6b7280; }
 
 	/* ========================================================= */
-	/* 6. VIDEO DEMOS & UNBOXINGS EMBED                          */
+	/* 3. LATEST VIDEOS (Screenshot 2)                           */
 	/* ========================================================= */
-	.video-showcase-section {
-		padding: 40px 0;
-	}
-
-	.video-cards-row {
+	.videos-portrait-grid {
 		display: grid;
-		grid-template-columns: 1fr;
+		grid-template-columns: repeat(6, 1fr);
+		gap: 14px;
 	}
 
-	.video-embed-card {
-		background: var(--vm-surface);
-		border: 1px solid var(--vm-border);
-		border-radius: 14px;
-		overflow: hidden;
-	}
+	.v-card { cursor: pointer; }
 
-	.v-responsive-wrapper {
+	.v-thumb {
 		position: relative;
-		padding-bottom: 56.25%;
-		height: 0;
+		border-radius: 6px;
 		overflow: hidden;
+		aspect-ratio: 9 / 14;
+		margin-bottom: 8px;
+		background: #000;
 	}
 
-	.v-responsive-wrapper iframe {
+	.v-thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+	.v-play {
 		position: absolute;
-		top: 0;
-		left: 0;
-		width: 100%;
-		height: 100%;
-		border: 0;
+		top: 50%;
+		left: 50%;
+		transform: translate(-50%, -50%);
+		width: 34px;
+		height: 34px;
+		background: rgba(0, 0, 0, 0.7);
+		border-radius: 50%;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		color: #fff;
+		font-size: 11px;
 	}
 
-	.v-caption {
-		padding: 20px 24px;
-	}
-
-	.v-caption h4 {
-		font-size: 16px;
+	.v-time {
+		position: absolute;
+		top: 6px;
+		right: 6px;
+		background: rgba(0, 0, 0, 0.85);
+		color: #fff;
+		font-size: 9px;
 		font-weight: 800;
-		margin: 0 0 4px;
+		padding: 2px 4px;
+		border-radius: 2px;
 	}
 
-	.v-caption p {
-		font-size: 13px;
-		color: var(--vm-muted);
+	.v-title {
+		font-size: 12px;
+		font-weight: 700;
+		line-height: 1.35;
+		color: #111827;
 		margin: 0;
 	}
 
 	/* ========================================================= */
-	/* 7. DEAL ALERT NEWSLETTER                                  */
+	/* 4. WHY YOU CAN TRUST US (Screenshot 3)                    */
 	/* ========================================================= */
-	.deal-alert-section {
-		padding: 40px 0 64px;
+	.pa-trust-section { margin-bottom: 40px; }
+
+	.trust-banner-wrapper {
+		border-radius: 8px;
+		overflow: hidden;
+		display: grid;
+		grid-template-columns: 50% 50%;
+		box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
 	}
 
-	.deal-alert-card {
-		background: var(--vm-surface);
-		border: 1px solid var(--vm-border);
-		border-radius: 14px;
-		padding: 40px;
+	.trust-left-navy {
+		background: #0d1117;
+		color: #ffffff;
+		padding: 44px;
+	}
+
+	.trust-heading { font-size: 24px; font-weight: 900; margin: 0 0 20px; }
+
+	.trust-stats-row { display: flex; gap: 40px; margin-bottom: 20px; }
+	.stat-big { font-size: 36px; font-weight: 900; color: #ffaa00; display: block; }
+	.stat-sub { font-size: 12px; color: #9aa3b2; }
+
+	.trust-body-p { font-size: 13px; color: #9aa3b2; line-height: 1.6; margin: 0; }
+
+	.trust-right-gold {
+		background: linear-gradient(135deg, #e69500 0%, #ffaa00 100%);
+		padding: 44px;
 		display: flex;
-		justify-content: space-between;
+		flex-direction: column;
+		justify-content: center;
+		color: #111827;
+	}
+
+	.expert-avatars { display: flex; gap: 10px; margin-bottom: 16px; }
+	.avatar-circle { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 2px solid #fff; }
+	.exp-name { font-size: 18px; font-weight: 900; margin: 0 0 2px; }
+	.exp-role { font-size: 11px; font-weight: 700; text-transform: uppercase; color: #4b3600; }
+	.exp-text { font-size: 12px; line-height: 1.5; color: #332200; margin: 8px 0 0; }
+
+	/* ========================================================= */
+	/* 5. LATEST STORIES LIST (Screenshots 5 & 12)               */
+	/* ========================================================= */
+	.news-two-col-grid {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 16px;
+	}
+
+	.news-list-item {
+		background: #ffffff;
+		border: 1px solid #e5e7eb;
+		border-radius: 8px;
+		padding: 12px;
+		display: flex;
+		gap: 16px;
 		align-items: center;
-		gap: 32px;
+		box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 	}
 
-	.alert-badge {
-		font-size: 10px;
-		font-weight: 800;
-		color: var(--vm-accent);
-		letter-spacing: 0.08em;
+	.news-thumb-link {
+		width: 130px;
+		height: 90px;
+		border-radius: 6px;
+		overflow: hidden;
+		flex-shrink: 0;
+		display: block;
 	}
 
-	.alert-title { font-size: 22px; font-weight: 900; margin: 4px 0 6px; }
-	.alert-desc { font-size: 13px; color: var(--vm-muted); margin: 0; }
-
-	.alert-form {
-		display: flex;
-		gap: 10px;
+	.news-thumb-link img,
+	.news-thumb-link :global(img) {
 		width: 100%;
-		max-width: 420px;
+		height: 100%;
+		object-fit: cover;
 	}
 
-	.alert-input {
-		flex: 1;
-		background: #060913;
-		border: 1px solid var(--vm-border);
-		color: #fff;
-		padding: 10px 14px;
-		border-radius: 6px;
-		font-size: 13px;
-		outline: none;
+	.news-content-box { flex: 1; }
+
+	.news-headline {
+		font-size: 14px;
+		font-weight: 800;
+		line-height: 1.35;
+		margin: 0 0 8px;
 	}
 
-	.alert-btn {
-		background: var(--vm-accent);
-		color: #fff;
-		border: none;
-		font-weight: 700;
-		padding: 10px 20px;
-		border-radius: 6px;
-		cursor: pointer;
-		white-space: nowrap;
+	.news-headline a { color: #111827; text-decoration: none; }
+	.news-headline a:hover { color: #0084ff; }
+	.news-meta-row { font-size: 11px; color: #6b7280; }
+
+	/* ========================================================= */
+	/* 6. POPULAR STORIES PINK BANNER (Screenshot 6)             */
+	/* ========================================================= */
+	.pa-pink-banner {
+		background: linear-gradient(135deg, #c2185b 0%, #ad1457 100%);
+		border-radius: 8px;
+		padding: 36px 24px;
+		margin-bottom: 40px;
 	}
+
+	.pink-heading { font-size: 24px; font-weight: 900; color: #ffffff; margin: 0 0 20px; }
+
+	.pink-grid {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: 16px;
+	}
+
+	.pink-card {
+		background: #ffffff;
+		border-radius: 6px;
+		overflow: hidden;
+		padding: 12px;
+	}
+
+	.pink-card img { width: 100%; height: 160px; object-fit: cover; border-radius: 4px; margin-bottom: 10px; }
+	.pink-title { font-size: 14px; font-weight: 800; margin: 0 0 8px; line-height: 1.35; }
+	.pink-title a { color: #111827; text-decoration: none; }
 
 	@media (max-width: 1024px) {
-		.hero-split-card { grid-template-columns: 1fr; }
-		.sub-hero-grid { grid-template-columns: 1fr; }
-		.reviews-feed-grid { grid-template-columns: 1fr 1fr; }
-		.auth-box-card { grid-template-columns: 1fr; }
-		.essentials-grid { grid-template-columns: 1fr; }
+		.hero-main-card { grid-template-columns: 1fr; }
+		.sub-hero-row { grid-template-columns: 1fr; }
+		.trust-banner-wrapper { grid-template-columns: 1fr; }
+		.videos-portrait-grid { grid-template-columns: repeat(3, 1fr); }
 	}
 
 	@media (max-width: 640px) {
-		.reviews-feed-grid { grid-template-columns: 1fr; }
-		.deal-alert-card { flex-direction: column; text-align: center; }
-		.alert-form { max-width: 100%; }
+		.versus-grid { grid-template-columns: 1fr; }
+		.news-two-col-grid { grid-template-columns: 1fr; }
+		.pink-grid { grid-template-columns: 1fr; }
+		.videos-portrait-grid { grid-template-columns: repeat(2, 1fr); }
 	}
 </style>
